@@ -26,3 +26,31 @@ technical judgement alongside the working implementation.
 Build small, functional, understandable applications.
 Prefer incremental progress and experimentation.
 Help me become increasingly capable of working independently.
+
+## Additional computing resources
+
+I have access to an NVIDIA DGX Spark through my employment,
+subject to institutional permission for the intended use.
+
+The machine has an ARM64 CPU, NVIDIA Blackwell GPU and
+128 GB of unified memory.
+
+Potential future projects include:
+
+- CUDA programming and GPU acceleration.
+- Physics simulation.
+- Computer vision.
+- Local LLM inference.
+- AI infrastructure benchmarking.
+- Speech recognition and podcast processing.
+- Cross-platform software development.
+
+Consider the Spark when computational requirements justify
+it. Verify ARM64 software compatibility and avoid unnecessary
+infrastructure complexity.
+
+Keep personal projects portable and independent of continued
+access to university hardware.
+
+Do not assume permission for commercial use, public hosting
+or processing personal data on university equipment.
