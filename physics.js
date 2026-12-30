@@ -1,19 +1,44 @@
-// All energy terms are in Wh/km. Only propulsion passes through the drivetrain.
+// Illustrative steady-state cabin model, not a measured Tesla heat pump map.
+export function cabinLoad(p) {
+    const delta = p.cabin - p.outside;
+    const heating = delta > 0;
+    const pumpCop = Math.max(1, Math.min(4, p.copAtZero + 0.06 * p.outside));
+    const cop = heating ? (p.heatPump ? pumpCop : 1) : p.coolingCop;
+    const thermalKw = Math.abs(delta) * p.heatLoss / 1000;
+    const climateKw = thermalKw / cop;
+    const startupKwh = p.preconditioned ? 0 : Math.abs(delta) * p.thermalMass / 1000 / cop;
+    const thermalKwh = (climateKw * p.driveHours + startupKwh) * cop;
+    const savedKwh = heating ? thermalKwh * (1 - 1 / pumpCop) : 0;
+    return { climateKw, startupKwh, cop, savedKwh, heating, heatPump: p.heatPump };
+}
+
+// Positive wind opposes travel. A faster tailwind assists, but we don't model regeneration.
 export function calculateRoadLoad(speedKmh, params) {
-    const { density, cd, area, mass, payload, gravity, crr, efficiency, aux } = params;
+    const { density, cd, area, mass, payload, gravity, crr, efficiency, aux, wind, distanceKm } = params;
     const speedMps = speedKmh / 3.6;
-    const dragN = 0.5 * density * cd * area * speedMps ** 2;
+    const relativeMps = (speedKmh + wind) / 3.6;
+    const dragN = 0.5 * density * cd * area * relativeMps * Math.abs(relativeMps);
     const rollingN = crr * (mass + payload) * gravity;
-    const totalN = dragN + rollingN;
+    const totalN = Math.max(0, dragN + rollingN);
     const powerKw = totalN * speedMps / 1000;
 
-    // Work over 1000 metres, converted from joules to Wh.
-    const airEnergy = dragN * 1000 / 3600;
-    const rollEnergy = rollingN * 1000 / 3600;
-    const wheels = airEnergy + rollEnergy;
+    // Limit wind credit to the rolling work it can offset.
+    const rollEnergy = rollingN / 3.6;
+    const wheels = totalN / 3.6;
+    const airEnergy = wheels - rollEnergy;
     const loss = wheels / (efficiency / 100) - wheels;
     const auxiliary = aux * 1000 / speedKmh;
-    const battery = wheels + loss + auxiliary;
-    return { speedKmh, speedMps, dragN, rollingN, totalN, powerKw,
-        airEnergy, rollEnergy, wheels, loss, auxiliary, battery };
+    const cabin = cabinLoad({ ...params, driveHours: distanceKm / speedKmh });
+    const climate = cabin.climateKw * 1000 / speedKmh;
+    const startup = cabin.startupKwh * 1000 / distanceKm;
+
+    const steady = wheels + loss + auxiliary + climate;
+    const expected = steady + startup;
+    const factors = { optimistic: 1 - params.discount / 100, expected: 1, conservative: 1 + params.margin / 100 };
+    const factor = factors[params.scenario];
+    const battery = expected * factor;
+    return { speedKmh, speedMps, dragN, rollingN, totalN, powerKw, cabin,
+        airEnergy, rollEnergy, wheels, loss, auxiliary, climate, startup,
+        expected, factors, battery, adjustment: battery - expected,
+        steadyWhKm: steady * factor, initialKwh: cabin.startupKwh * factor };
 }

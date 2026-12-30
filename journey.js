@@ -32,7 +32,8 @@ export function chargingClock(params) {
 export function calculateJourney(load, trip, clock = chargingClock(trip)) {
     const { distanceKm, capacityKwh, startPct, reservePct, spacingKm, targetPct, stopMin } = trip;
     const requiredKwh = load.battery * distanceKm / 1000;
-    const pctPerKm = load.battery / (10 * capacityKwh);
+    const initialPct = load.initialKwh * 100 / capacityKwh;
+    const pctPerKm = load.steadyWhKm / (10 * capacityKwh);
     const stops = [];
     let soc = startPct;
     let chargeKwh = 0;
@@ -42,11 +43,12 @@ export function calculateJourney(load, trip, clock = chargingClock(trip)) {
     // Otherwise top up to the preferred target, or more for a long gap.
     for (let km = 0; km < distanceKm; km += spacingKm) {
         const remaining = distanceKm - km;
-        const legPct = Math.min(spacingKm, remaining) * pctPerKm;
+        const startup = km === 0 ? initialPct : 0;
+        const legPct = Math.min(spacingKm, remaining) * pctPerKm + startup;
         const minimum = legPct + reservePct;
         if (minimum > 100 + 1e-9) return null;
         if (soc + 1e-9 < minimum) {
-            const finish = remaining * pctPerKm + reservePct;
+            const finish = remaining * pctPerKm + startup + reservePct;
             const departure = Math.min(100, finish, Math.max(targetPct, minimum));
             const energy = (departure - soc) * capacityKwh / 100;
             const hours = clock(departure) - clock(soc);

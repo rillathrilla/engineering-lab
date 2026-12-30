@@ -7,15 +7,21 @@
     <link rel="stylesheet" href="style.css">
     <script type="module" src="script.js"></script>
 </head>
-<body>
+<body data-mode="detailed">
     <header>
         <strong><span class="mark" aria-hidden="true">///</span> Engineering Lab</strong>
-        <small>Experiment 01 &nbsp; / &nbsp; v0.4</small>
+        <small>Experiment 01 &nbsp; / &nbsp; v0.5</small>
     </header>
     <main>
         <h1>EV energy simulator</h1>
         <p>Does driving faster save time once you include charging?</p>
 
+        <div class="switch" role="group" aria-label="Simulator detail">
+            <button type="button" data-view="simple">Simple</button>
+            <button type="button" data-view="detailed" aria-pressed="true">Detailed</button>
+            <button type="button" data-view="realistic">Realistic</button>
+        </div>
+        <p id="modeHint" class="note"></p>
         <div class="instrument">
             <section class="controls" aria-label="Vehicle speed">
                 <label for="speed">Vehicle speed</label>
@@ -46,9 +52,9 @@
             </section>
 
             <section class="results" aria-labelledby="energyLabel">
-                <h2 id="energyLabel">Estimated battery consumption</h2>
+                <h2 id="energyLabel">Trip average · Expected</h2>
                 <div class="reading"><output id="energy" for="speed" aria-labelledby="energyLabel"></output> Wh/km</div>
-                <dl>
+                <dl class="detail">
                     <div><dt>Aerodynamic drag</dt><dd id="drag"></dd></div>
                     <div><dt>Rolling resistance</dt><dd id="rolling"></dd></div>
                     <div><dt>Total resistance</dt><dd id="total"></dd></div>
@@ -58,18 +64,73 @@
             </section>
         </div>
 
-        <p class="note">Steady speed · Level road · Still air · <span id="profile"></span> · Estimated, not VIN-specific.</p>
+        <p class="note">Steady speed · Level road · <span id="conditions"></span> · <span id="profile"></span> · Estimated, not VIN-specific.</p>
 
         <form id="parameters">
-            <details class="settings">
+            <section class="analysis plans">
+                <h2>Planning scenario · Wh/km</h2>
+                <div class="switch">
+                    <label><input type="radio" name="scenario" value="optimistic">Optimistic<strong id="optimistic"></strong></label>
+                    <label><input type="radio" name="scenario" value="expected" checked>Expected<strong id="expected"></strong></label>
+                    <label><input type="radio" name="scenario" value="conservative">Conservative<strong id="conservative"></strong></label>
+                </div>
+                <p class="note" id="scenarioHint"></p>
+                <div class="fields">
+                    <label>2021 Model 3 LR AWD · Reference pack
+                        <select id="pack">
+                            <option value="panasonic">Panasonic E3LD · 76 kWh / 250 kW</option>
+                            <option value="lg" selected>LG E5D / E5CD · 72 kWh / 210 kW</option>
+                            <option disabled value="custom">Custom battery</option>
+                        </select>
+                    </label>
+                    <label>Danish weather · illustrative
+                        <select id="weather">
+                            <option value="2">Winter · 2°C</option>
+                            <option value="10" selected>Spring / autumn · 10°C</option>
+                            <option value="20">Summer · 20°C</option>
+                            <option value="28">Hot day · 28°C</option>
+                            <option value="custom" disabled>Custom temperature</option>
+                        </select>
+                    </label>
+                    <label class="detail">Average wind along route
+                        <select id="windPreset">
+                            <option value="-30">Strong tailwind · 30 km/h</option>
+                            <option value="-20">Moderate tailwind · 20 km/h</option>
+                            <option value="-10">Light tailwind · 10 km/h</option>
+                            <option value="0" selected>Still air</option>
+                            <option value="10">Light headwind · 10 km/h</option>
+                            <option value="20">Moderate headwind · 20 km/h</option>
+                            <option value="30">Strong headwind · 30 km/h</option>
+                            <option value="custom" disabled>Custom wind</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="fields detail">
+                    <label>Outside (°C)<input type="number" name="outside" value="10" min="-50" max="60" step="any" required></label>
+                    <label>Cabin target (°C)<input type="number" name="cabin" value="21" min="15" max="30" step="any" required></label>
+                    <label>Electronics, audio &amp; defog (kW)<input name="aux" type="number" min="0" max="100" step="any" value="0.5" required></label>
+                </div>
+                <div class="checks detail">
+                    <label><input type="checkbox" name="heatPump" checked> Heat pump heating</label>
+                    <label><input type="checkbox" name="preconditioned"> Cabin preconditioned on mains</label>
+                </div>
+                <p id="thermal" class="note detail"></p>
+            </section>
+            <details class="settings expert">
+                <summary>Thermal model, wind &amp; planning margins</summary>
+                <div class="fields">
+                    <label>Wind (+ head / − tail), km/h<input type="number" name="wind" value="0" min="-100" max="100" step="any" required></label>
+                    <label>Cabin heat loss (W/K)<input type="number" name="heatLoss" value="100" min="0" max="500" step="any" required></label>
+                    <label>Cabin heat capacity (Wh/K)<input type="number" name="thermalMass" value="60" min="0" max="500" step="any" required></label>
+                    <label>Heating COP at 0°C<input type="number" name="copAtZero" value="2.4" min="1" max="4" step="any" required></label>
+                    <label>Cooling COP<input type="number" name="coolingCop" value="3" min="1" max="6" step="any" required></label>
+                    <label>Optimistic reduction (%)<input type="number" name="discount" value="10" min="0" max="90" step="any" required></label>
+                    <label>Conservative addition (%)<input type="number" name="margin" value="15" min="0" max="100" step="any" required></label>
+                </div>
+            </details>
+            <details class="settings expert">
                 <summary>Vehicle, drivetrain &amp; environment</summary>
-                <label class="pack">2021 Tesla Model 3 Long Range AWD · European reference
-                    <select id="pack">
-                        <option value="panasonic">Panasonic E3LD · 76 kWh / 250 kW</option>
-                        <option value="lg">LG E5D / E5CD · 72 kWh / 210 kW</option>
-                        <option value="custom">Custom battery</option>
-                    </select>
-                </label>
+
                 <p class="note">Selecting a pack replaces usable capacity and peak DC power only. Use current usable energy for an aged pack. The base mass includes a reference driver; add only extra load.</p>
                 <div class="fields">
                     <label>Extra payload (kg)<input name="payload" type="number" min="0" max="5000" step="any" value="0" required></label>
@@ -78,7 +139,6 @@
                     <label>Frontal area (m²)<input name="area" type="number" min="0.01" max="50" step="any" value="2.22" required></label>
                     <label>Rolling coefficient (Crr)<input name="crr" type="number" min="0" max="1" step="any" value="0.010" required></label>
                     <label>Drivetrain efficiency (%)<input name="efficiency" type="number" min="1" max="100" step="any" value="90" required></label>
-                    <label>Auxiliary power (kW)<input name="aux" type="number" min="0" max="100" step="any" value="2" required></label>
                     <label>Air density (kg/m³)<input name="density" type="number" min="0" max="10" step="any" value="1.225" required></label>
                     <label>Gravity (m/s²)<input name="gravity" type="number" min="0" max="100" step="any" value="9.81" required></label>
                 </div>
@@ -93,26 +153,26 @@
                 </dl>
                 <p id="fastest"></p>
                 <p id="tripInfo"></p>
-                <details id="itinerary">
+                <details class="detail" id="itinerary">
                     <summary id="stopCount"></summary>
                     <ol id="stops"></ol>
                 </details>
                 <div class="fields">
                     <label>Distance (km)<input name="distanceKm" type="number" min="0.1" max="5000" step="any" value="800" required></label>
-                    <label>Usable battery (kWh)<input name="capacityKwh" type="number" min="0.1" max="5000" step="any" value="76" required></label>
+                    <label class="detail">Usable battery (kWh)<input name="capacityKwh" type="number" min="0.1" max="5000" step="any" value="72" required></label>
                     <label>Starting charge (%)<input name="startPct" type="number" min="0" max="100" step="any" value="100" required></label>
                     <label>Reserve at all arrivals (%)<input name="reservePct" type="number" min="0" max="100" step="any" value="10" required></label>
                     <label>Comparison speed cap (km/h)<input name="speedCap" type="number" min="1" max="200" value="130" required></label>
-                    <label>Charger spacing (km)<input name="spacingKm" type="number" min="10" max="500" value="50" required></label>
-                    <label>Preferred departure (%)<input name="targetPct" type="number" min="1" max="100" step="any" value="80" required></label>
-                    <label>Overhead per stop (min)<input name="stopMin" type="number" min="0" max="180" step="any" value="5" required></label>
-                    <label>Station limit (kW)<input name="chargeKw" type="number" min="1" max="1000" step="any" value="250" required></label>
-                    <label>Car peak DC (kW)<input name="peakKw" type="number" min="1" max="250" step="any" value="250" required></label>
-                    <label>DC efficiency (%)<input name="chargeEfficiency" type="number" min="1" max="100" step="any" value="95" required></label>
-                    <label>Available car power (%)<input name="conditioning" type="number" min="1" max="100" step="any" value="100" required></label>
+                    <label class="detail">Charger spacing (km)<input name="spacingKm" type="number" min="10" max="500" value="50" required></label>
+                    <label class="detail">Preferred departure (%)<input name="targetPct" type="number" min="1" max="100" step="any" value="80" required></label>
+                    <label class="detail">Overhead per stop (min)<input name="stopMin" type="number" min="0" max="180" step="any" value="5" required></label>
+                    <label class="detail">Station limit (kW)<input name="chargeKw" type="number" min="1" max="1000" step="any" value="250" required></label>
+                    <label class="expert">Car peak DC (kW)<input name="peakKw" type="number" min="1" max="250" step="any" value="210" required></label>
+                    <label class="expert">DC efficiency (%)<input name="chargeEfficiency" type="number" min="1" max="100" step="any" value="95" required></label>
+                    <label class="expert">Available car power (%)<input name="conditioning" type="number" min="1" max="100" step="any" value="100" required></label>
                 </div>
-                <p class="note">The cap limits the fastest-trip search, not the slider. Stations are hypothetical, starting at km 0. Overhead covers access, waiting and plugging in. Lower available car power to explore slower charging with a cold battery.</p>
-                <button type="reset">Reset vehicle and journey</button>
+                <p class="note detail">The cap limits the fastest-trip search, not the slider. Stations are hypothetical, starting at km 0. Overhead covers access, waiting and plugging in. Lower available car power to explore slower charging with a cold battery.</p>
+                <button type="reset">Reset simulation</button>
             </section>
         </form>
         <p id="warning" role="alert"></p>
@@ -122,12 +182,15 @@
             <p id="optimum"></p>
             <svg id="chart" role="img" aria-label="Battery consumption versus speed" aria-describedby="optimum"></svg>
             <p class="note">Blue: selected speed · Green: minimum · Select a point to change speed. The vertical scale is logarithmic when consumption spans a wide range.</p>
-            <h2 id="breakdown"></h2>
-            <dl class="losses">
+            <h2 class="detail" id="breakdown"></h2>
+            <dl class="losses detail">
                 <div><dt>Air drag</dt><dd id="airEnergy"></dd></div>
                 <div><dt>Rolling</dt><dd id="rollEnergy"></dd></div>
                 <div><dt>Drivetrain loss</dt><dd id="loss"></dd></div>
-                <div><dt>Auxiliaries</dt><dd id="auxiliary"></dd></div>
+                <div><dt>Cabin maintenance</dt><dd id="climate"></dd></div>
+                <div><dt>Initial conditioning</dt><dd id="startup"></dd></div>
+                <div><dt>Planning adjustment</dt><dd id="adjustment"></dd></div>
+                <div><dt>General electrics</dt><dd id="auxiliary"></dd></div>
             </dl>
         </section>
         <details>
@@ -135,18 +198,22 @@
             <p>These are estimates, not measurements. Efficiency, auxiliary power and rolling coefficient are constant throughout each speed sweep. No acceleration, elevation changes or regenerative braking are modelled.</p>
             <ul>
                 <li>Speed (m/s) = speed (km/h) ÷ 3.6.</li>
-                <li>Drag (N) = ½ × air density × Cd × frontal area × speed (m/s) squared.</li>
+                <li>Drag uses signed relative speed u = (speed + wind) ÷ 3.6. Force = ½ × air density × Cd × area × u × |u|. Tailwind can offset rolling resistance, but cannot recharge the battery here.</li>
                 <li>Rolling resistance (N) = Crr × mass × gravity.</li>
-                <li>Mechanical power (kW) = (drag + rolling resistance) × speed (m/s) ÷ 1000.</li>
+                <li>Mechanical power (kW) = max(0, drag + rolling resistance) × speed (m/s) ÷ 1000.</li>
                 <li>Wheel energy (Wh/km) = total resistance × 1000 m ÷ 3600 J/Wh.</li>
-                <li>Battery energy (Wh/km) = wheel energy ÷ (efficiency % ÷ 100) + auxiliary kW × 1000 ÷ speed (km/h). Auxiliary loads draw directly from the battery.</li>
+                <li>Seasonal presets set outside temperature only, not forecasts. Wind is a route average, not gust speed. Air density stays at the configured value.</li>
+                <li>Cabin power (W) = heat loss (W/K) × absolute temperature difference ÷ COP. COP is heat moved per unit of electricity. Heating COP = COP at 0°C + 0.06 × outside °C, limited to 1–4, or 1 for resistive heating. Cooling uses its own COP.</li>
+                <li>Initial cabin energy (Wh) = cabin heat capacity × temperature difference magnitude ÷ COP. Counted on the first leg only, or excluded if supplied by mains. No sunlight, humidity, thermal transients or climate use during stops.</li>
+                <li>General electrics include audio, electronics and intermittent defogging. Battery Wh/km = wheel energy ÷ drivetrain efficiency fraction + (general + cabin watts) ÷ km/h + initial Wh ÷ trip km.</li>
+                <li>Planning margins scale battery demand, including initial conditioning, not forces or charging rates. They are illustrative sensitivities, not measured confidence intervals. All views share settings and the same model.</li>
                 <li>Trip energy (kWh) = battery Wh/km × distance (km) ÷ 1000.</li>
                 <li>Drive until the next leg would breach the reserve. Charge to the preferred percentage, exceeding it only to bridge a gap, and stop early if the destination needs less. This is a fixed policy, not an optimal station planner.</li>
                 <li>Net kW = min(station limit, min(curve kW, car peak) × available fraction) × DC efficiency. Sum energy ÷ net power in 1% battery intervals, including partial intervals.</li>
                 <li>Total time = distance ÷ speed + charging time + overhead per stop × stops. We compare reachable whole speeds up to the cap. The green chart marker still minimises energy over 1–200 km/h.</li>
             </ul>
             <h2>Reference data and uncertainty</h2>
-            <p>EV Database lists 1919 kg EU unladen mass for both 2021 variants: <a href="https://ev-database.org/car/1525/Tesla-Model-3-Long-Range-AWD">Panasonic E3LD</a> (estimated 76 kWh usable, 250 kW peak) and <a href="https://ev-database.org/car/1321/Tesla-Model-3-Long-Range-AWD">LG E5D/E5CD</a> (estimated 72 kWh, 210 kW). Check your vehicle documents before choosing. Model year alone does not identify a pack.</p>
+            <p>LG is a provisional reference, not a confirmed replacement pack. EV Database lists 1919 kg EU unladen mass for both 2021 variants: <a href="https://ev-database.org/car/1525/Tesla-Model-3-Long-Range-AWD">Panasonic E3LD</a> (estimated 76 kWh usable, 250 kW peak) and <a href="https://ev-database.org/car/1321/Tesla-Model-3-Long-Range-AWD">LG E5D/E5CD</a> (estimated 72 kWh, 210 kW). Check your vehicle documents before choosing. Model year alone does not identify a pack.</p>
             <p>Charging uses a sampled <a href="https://evkx.net/models/tesla/model_3/model_3_long_range_gen1/chargingcurve/">EVKX Gen 1 82 kWh curve</a> and 5% default loss. The LG and custom options use the same shape with a power cap, not verified pack-specific curves. <a href="https://insideevs.com/news/519382/tesla-model3-82kwh-charging-analysis/">A 2021 European V3 test</a> reported about 31 minutes from 20–80%. Actual rates vary with temperature, software and station sharing.</p>
             <p>Cd, frontal area, tyre resistance, drivetrain efficiency and auxiliary demand are engineering assumptions, not verified Tesla specifications. Air density and gravity are reference conditions. <a href="https://insideevs.com/news/519345/bjorn-tesla-model3-lr-range/">A 2021 road test</a> reported 136 and 180 Wh/km at 90 and 120 km/h respectively. Weather, traffic, wheels and battery health can change results.</p>
         </details>

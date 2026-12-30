@@ -97,13 +97,12 @@ button { cursor: pointer; color: #204fc4; }
 input:invalid { border-color: #ae3017; }
 #warning { color: #99240e; }
 #warning:empty { display: none; }
-#chart { cursor: crosshair; margin: 0; height: 260px; }
+#chart { display: block; width: 100%; cursor: crosshair; margin: 0; height: 260px; }
 #optimum { margin: 4px 0 16px; color: #087454; font-weight: 600; }
 .losses div { display: block; }
 .losses dd { font-size: 18px; }
 .reading { overflow-wrap: anywhere; }
 
-.pack { display: block; margin-top: 20px; }
 select {
     display: block;
     margin-top: 8px;
@@ -118,3 +117,48 @@ select {
 #itinerary { color: #204fc4; }
 #stops { color: #152038; padding-left: 1.5em; }
 #tripInfo { margin-bottom: 16px; }
+
+/* Only the controls change across views, never the active model. */
+body:not([data-mode="realistic"]) .expert,
+body[data-mode="simple"] .detail { display: none; }
+body[data-mode="simple"] .results { justify-content: center; }
+
+.switch {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: #e6ecf6;
+    padding: 4px;
+    border-radius: 12px;
+}
+.switch[role=group] { max-width: 470px; }
+.switch button, .switch label {
+    position: relative;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #384967;
+    text-align: center;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 11px 3px;
+}
+.switch button[aria-pressed=true], .switch label:has(:checked) {
+    background: #204fc4;
+    color: white;
+}
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.switch label:focus-within { outline: 3px solid #142040; outline-offset: 2px; }
+.switch strong { display: block; font-size: clamp(18px, 3vw, 28px); }
+.plans .switch { margin-top: 12px; }
+.plans .note, #modeHint { margin: 10px 0 18px; }
+.checks { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 18px; }
+.checks input { accent-color: #204fc4; width: 17px; height: 17px; vertical-align: middle; }
+.fields label { min-width: 0; }
+.fields select { width: 100%; margin-top: 6px; font-weight: 400; }
+#thermal { background: #f1f5fe; padding: 12px; border-radius: 8px; margin-bottom: 0; }
+#warning:not(:empty) { position: sticky; bottom: 10px; padding: 12px; background: #ffede6; }
+@media (max-width: 520px) {
+    .switch label { font-size: clamp(10px, 3vw, 14px); }
+    .switch button { font-size: 14px; }
+    .switch strong { overflow-wrap: anywhere; }
+}

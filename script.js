@@ -5,6 +5,24 @@ const byId = id => document.getElementById(id);
 const speedSlider = byId('speed');
 const form = byId('parameters');
 const chart = byId('chart');
+const modeHints = {
+    simple: 'Trip essentials. Your detailed settings still apply.',
+    detailed: 'Explore wind, cabin comfort and individual charging stops.',
+    realistic: 'Fine-tune physical inputs, charging limits and planning margins.'
+};
+
+function setMode(mode) {
+    document.body.dataset.mode = mode;
+    byId('modeHint').textContent = modeHints[mode];
+    for (const button of document.querySelectorAll('[data-view]')) {
+        button.setAttribute('aria-pressed', button.dataset.view === mode);
+    }
+}
+
+for (const button of document.querySelectorAll('[data-view]')) {
+    button.addEventListener('click', () => setMode(button.dataset.view));
+}
+setMode('detailed');
 
 let sweep = [];
 let best;
@@ -17,6 +35,14 @@ const packs = {
 
 function recalculate(event) {
     const fields = form.elements;
+    for (const [selectId, field] of [['weather', 'outside'], ['windPreset', 'wind']]) {
+        const select = byId(selectId);
+        if (event?.target === select) fields[field].value = select.value;
+        if (event?.target === fields[field]) {
+            const value = String(fields[field].valueAsNumber);
+            select.value = Array.from(select.options).some(o => o.value === value) ? value : 'custom';
+        }
+    }
     if (event?.target === byId('pack')) {
         const pack = packs[byId('pack').value];
         if (pack) {
@@ -32,11 +58,25 @@ function recalculate(event) {
         : '';
     if (invalid) return;
 
-    const params = {};
-    for (const input of form.querySelectorAll('input')) {
+    const params = {
+        scenario: fields.scenario.value,
+        heatPump: fields.heatPump.checked,
+        preconditioned: fields.preconditioned.checked
+    };
+    for (const input of form.querySelectorAll('input[type=number]')) {
         params[input.name] = input.valueAsNumber;
     }
 
+    const wind = params.wind === 0 ? 'Still air'
+        : `${Math.abs(params.wind)} km/h ${params.wind > 0 ? 'headwind' : 'tailwind'}`;
+    byId('conditions').textContent = `${params.outside}°C · ${wind}`;
+    const descriptions = {
+        optimistic: `${params.discount}% below expected. Explore favourable conditions.`,
+        expected: 'Uses the physical model without a planning adjustment.',
+        conservative: `${params.margin}% above expected. Allow extra energy for adverse conditions.`
+    };
+    byId('scenarioHint').textContent = descriptions[params.scenario] + ' Applies to the journey and chart. Not a guaranteed range.';
+    byId('energyLabel').textContent = 'Trip average · ' + fields.scenario.value;
     byId('profile').textContent = '2021 Model 3 LR AWD · ' + (packs[byId('pack').value]?.name ?? 'Custom battery');
     const clock = chargingClock(params);
     limit = params.speedCap;
@@ -84,7 +124,7 @@ function showJourney({ speedKmh, trip }) {
         byId('fastest').textContent += gap === 0 ? ' Selected speed is fastest.' : ` Potential saving: ${duration(gap)}.`;
     }
     byId('tripInfo').textContent = `Trip: ${trip.requiredKwh.toFixed(1)} kWh · Added to battery: ${trip.chargeKwh.toFixed(1)} kWh · Arrival: ${trip.arrivalPct.toFixed(1)}%`
-        + (trip.stops.length ? '' : ' · No charging needed');
+        + (trip.stops.length ? ` · Stops: ${trip.stops.length}` : ' · No charging needed');
     byId('stopCount').textContent = `Charging stops (${trip.stops.length}) · View itinerary`;
     for (const stop of trip.stops) {
         const row = document.createElement('li');
@@ -95,7 +135,16 @@ function showJourney({ speedKmh, trip }) {
 
 function updateSpeed() {
     const load = sweep[speedSlider.valueAsNumber - 1];
+    if (!load) return;
     showJourney(load);
+    for (const [name, factor] of Object.entries(load.factors)) {
+        byId(name).textContent = (load.expected * factor).toFixed(1);
+    }
+    const { climateKw, startupKwh, cop, savedKwh, heating, heatPump } = load.cabin;
+    byId('thermal').textContent = `Cabin: ${climateKw.toFixed(2)} kW while driving · ${startupKwh.toFixed(2)} kWh at start. `
+        + (climateKw === 0 ? 'No temperature difference.'
+            : !heating ? `Cooling COP ${cop.toFixed(2)}. Heating choice does not affect cooling.`
+            : `Heating COP ${cop.toFixed(2)} · ${savedKwh.toFixed(2)} kWh ${heatPump ? "saved vs resistive heating" : "extra vs a heat pump"} on this trip (before margins).`);
     byId('speedValue').textContent = load.speedKmh;
     byId('metresPerSecond').textContent = `${load.speedMps.toFixed(2)} m/s`;
     byId('energy').textContent = load.battery.toFixed(1);
@@ -104,7 +153,7 @@ function updateSpeed() {
     byId('total').textContent = `${load.totalN.toFixed(1)} N`;
     byId('power').textContent = `${load.powerKw.toFixed(2)} kW`;
     byId('breakdown').textContent = `Energy breakdown at ${load.speedKmh} km/h`;
-    for (const id of ['wheels', 'airEnergy', 'rollEnergy', 'loss', 'auxiliary']) {
+    for (const id of ['wheels', 'airEnergy', 'rollEnergy', 'loss', 'auxiliary', 'climate', 'startup', 'adjustment']) {
         byId(id).textContent = `${load[id].toFixed(1)} Wh/km`;
     }
     drawChart(load);
@@ -152,6 +201,9 @@ chart.addEventListener('click', event => {
 });
 speedSlider.addEventListener('input', updateSpeed);
 form.addEventListener('input', recalculate);
-form.addEventListener('reset', () => setTimeout(recalculate, 0));
+form.addEventListener('reset', () => {
+    speedSlider.value = speedSlider.defaultValue;
+    setTimeout(recalculate, 0);
+});
 window.addEventListener('resize', updateSpeed);
 recalculate();
