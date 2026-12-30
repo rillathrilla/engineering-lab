@@ -1,21 +1,107 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
-    <title>Engineering Lab</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EV Energy Simulator · Engineering Lab</title>
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
-b
 <body>
-    <h1>Engineering Lab</h1>
-    <h2>Electric Vehicle Energy Simulator</h2>
-    <p>Electric cars are really fun. When you press the pedal, it gives immediate torque and when you release it, the car slows  the car converts some of its kinetic energy into electrical energy. But what is the relationship between the pedal position and the battery charge? And is it better to drive faster and charge more often or drive slower and conserve energy to charge the battery less often?</p>
-    <label for="speed">Vehicle Speed (km/h):</label>
-    <input id="speed" type="range" step="1" value="100" min="1" max="200">
+    <header>
+        <strong><span class="mark" aria-hidden="true">///</span> Engineering Lab</strong>
+        <small>Experiment 01 &nbsp; / &nbsp; v0.2</small>
+    </header>
+    <main>
+        <h1>EV energy simulator</h1>
+        <p>How much energy does it take to drive one kilometre at a constant speed?</p>
 
+        <div class="instrument">
+            <section class="controls" aria-label="Vehicle speed">
+                <label for="speed">Vehicle speed</label>
+                <div class="reading"><output id="speedValue" for="speed"></output> km/h</div>
+                <span id="metresPerSecond"></span>
+                <svg viewBox="0 0 480 158" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
+                    <!-- Airflow above the roof and behind the car -->
+                    <g stroke-opacity=".45">
+                        <path d="M5 45 C120 45 148 2 241 6 S403 74 478 74"/>
+                        <path d="M22 58 C113 58 154 12 241 16 S397 84 468 84"/>
+                        <path d="M0 74 C68 74 93 58 129 51 M0 91 H40 M12 106 H49"/>
+                    </g>
+                    <path d="M0 139 H480" stroke-opacity=".7"/>
+                    <g stroke-width="2">
+                        <path d="M89 117 L54 111 46 97 52 88 50 68 87 64 Q114 61 167 41 Q229 15 295 40 L355 73 Q408 78 429 91 L437 113 393 119 A33 33 0 0 0 327 119 H155 A33 33 0 0 0 89 117 Z"/>
+                        <path d="M135 65 Q181 37 231 36 Q267 34 292 46 L336 72 Z M242 36 L237 68 M249 37 L244 69"/>
+                        <path d="M52 76 L93 81 56 85 M426 91 L389 84 403 94 431 97"/>
+                    </g>
+                    <path d="M135 65 Q156 80 165 111 H319 Q331 103 330 78 L323 72 M237 68 L238 111 M160 82 L328 87 M179 76 h14 M262 79 h14 M337 76 L392 80"/>
+                    <g id="wheel" transform="translate(122 112)">
+                        <circle r="27" stroke-width="2"/><circle r="19"/><circle r="5"/>
+                        <path d="M0 -19 V-5 M0 5 V19 M-19 0 H-5 M5 0 H19 M-13 -13 L-4 -4 M4 4 L13 13 M13 -13 L4 -4 M-4 4 L-13 13"/>
+                    </g>
+                    <use href="#wheel" x="238"/>
+                </svg>
+                <input id="speed" type="range" min="1" max="200" step="1" value="100" aria-label="Vehicle speed in kilometres per hour">
+                <div class="scale" aria-hidden="true"><span>1</span><span>50</span><span>100</span><span>150</span><span>200</span></div>
+            </section>
+
+            <section class="results" aria-labelledby="energyLabel">
+                <h2 id="energyLabel">Estimated battery consumption</h2>
+                <div class="reading"><output id="energy" for="speed" aria-labelledby="energyLabel"></output> Wh/km</div>
+                <dl>
+                    <div><dt>Aerodynamic drag</dt><dd id="drag"></dd></div>
+                    <div><dt>Rolling resistance</dt><dd id="rolling"></dd></div>
+                    <div><dt>Total resistance</dt><dd id="total"></dd></div>
+                    <div><dt>Mechanical power</dt><dd id="power"></dd></div>
+                    <div><dt>Energy at wheels</dt><dd id="wheels"></dd></div>
+                </dl>
+            </section>
+        </div>
+
+        <p class="note">Steady speed · Level road · Still air · Illustrative values, not verified vehicle specifications.</p>
+
+        <details class="settings">
+            <summary>Vehicle, drivetrain &amp; environment</summary>
+            <form id="parameters">
+                <label>Mass incl. payload (kg)<input name="mass" type="number" min="1" max="100000" step="any" value="1850" required></label>
+                <label>Drag coefficient (Cd)<input name="cd" type="number" min="0" max="5" step="any" value="0.23" required></label>
+                <label>Frontal area (m²)<input name="area" type="number" min="0.01" max="50" step="any" value="2.22" required></label>
+                <label>Rolling coefficient (Crr)<input name="crr" type="number" min="0" max="1" step="any" value="0.010" required></label>
+                <label>Drivetrain efficiency (%)<input name="efficiency" type="number" min="1" max="100" step="any" value="90" required></label>
+                <label>Auxiliary power (kW)<input name="aux" type="number" min="0" max="100" step="any" value="2" required></label>
+                <label>Air density (kg/m³)<input name="density" type="number" min="0" max="10" step="any" value="1.225" required></label>
+                <label>Gravity (m/s²)<input name="gravity" type="number" min="0" max="100" step="any" value="9.81" required></label>
+                <button type="reset">Reset to defaults</button>
+            </form>
+        </details>
+        <p id="warning" role="alert"></p>
+
+        <section class="analysis">
+            <h2>Battery consumption by speed</h2>
+            <p id="optimum"></p>
+            <svg id="chart" role="img" aria-label="Battery consumption versus speed" aria-describedby="optimum"></svg>
+            <p class="note">Blue: selected speed · Green: minimum · Select a point to change speed. The vertical scale is logarithmic when consumption spans a wide range.</p>
+            <h2 id="breakdown"></h2>
+            <dl class="losses">
+                <div><dt>Air drag</dt><dd id="airEnergy"></dd></div>
+                <div><dt>Rolling</dt><dd id="rollEnergy"></dd></div>
+                <div><dt>Drivetrain loss</dt><dd id="loss"></dd></div>
+                <div><dt>Auxiliaries</dt><dd id="auxiliary"></dd></div>
+            </dl>
+        </section>
+        <details>
+            <summary>Model assumptions &amp; equations</summary>
+            <p>These are estimates, not measurements. Efficiency, auxiliary power and rolling coefficient are constant throughout each speed sweep. No acceleration, regeneration or charging losses are modelled.</p>
+            <ul>
+                <li>Speed (m/s) = speed (km/h) ÷ 3.6.</li>
+                <li>Drag (N) = ½ × air density × Cd × frontal area × speed (m/s) squared.</li>
+                <li>Rolling resistance (N) = Crr × mass × gravity.</li>
+                <li>Mechanical power (kW) = (drag + rolling resistance) × speed (m/s) ÷ 1000.</li>
+                <li>Wheel energy (Wh/km) = total resistance × 1000 m ÷ 3600 J/Wh.</li>
+                <li>Battery energy (Wh/km) = wheel energy ÷ (efficiency % ÷ 100) + auxiliary kW × 1000 ÷ speed (km/h). Auxiliary loads draw directly from the battery.</li>
+                <li>The minimum compares whole speeds from 1 to 200 km/h. It minimises energy per kilometre, not travel time.</li>
+            </ul>
+        </details>
+    </main>
 </body>
-
 </html>
