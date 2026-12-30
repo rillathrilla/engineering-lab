@@ -17,15 +17,25 @@ Check items when implemented. Unchecked ideas are candidates, not commitments.
 - [x] Pin a vehicle or scenario and overlay its consumption curve and selected speed on the same axes.
 - [x] Compare drag and wheel energy on equal headwind and tailwind legs against a still-air round trip.
 
+## v0.6.1 — Fastest journey and code organisation
+
+- [x] Compare the selected trip with the fastest feasible trip within a limit. Reuse simulated journeys when only the limit changes.
+- [x] Match charging hints to visible controls. Separate chart rendering and comparison state from the application coordinator.
+
 ## v0.7 — Journey economics
 
 What does driving faster cost?
 
-- [ ] Set home and public electricity prices in EUR or DKK. Use editable examples from trips in Poland and Germany (€0.50/kWh at Tesla, €1.00/kWh at other fast chargers), not live tariffs.
-- [ ] Distinguish battery energy from purchased energy. Account for home and DC charging losses separately.
-- [ ] Show the cost of energy used, en-route spending and cost per 100 km. Don't bill unused starting energy as trip consumption.
-- [ ] Compare costs against a pinned baseline. Show the extra cost per hour saved only for comparable trips with a positive time saving.
-- [ ] Test a trip without a charging stop, one with multiple stops and an equal-time comparison.
+- [x] Set home and public electricity prices in EUR or DKK. Use editable examples from trips in Poland and Germany (€0.50/kWh at Tesla, €1.00/kWh at other fast chargers), not live tariffs.
+- [x] Distinguish battery energy from purchased energy. Account for home and DC charging losses separately.
+- [x] Show the cost of energy used, en-route spending and cost per 100 km. Don't bill unused starting energy as trip consumption.
+- [x] Compare costs against a pinned baseline. Show the extra cost per hour saved only for comparable trips with a positive time saving.
+- [x] Test a trip without a charging stop, one with multiple stops and an equal-time comparison.
+
+## v0.7.1 — Charging before departure
+
+- [x] Choose home AC or public DC for starting energy, distinguish en-route spending and explain charging efficiency.
+- [x] Clarify that temperature presets change cabin conditioning, not all seasonal effects.
 
 ## v0.8 — Interactive engineering diagrams
 
@@ -51,6 +61,7 @@ How well does the model predict a trip it hasn't seen?
 
 - [ ] Add private, browser-local trip entry and history with export. Record distance, driving time, measured Wh/km, weather, cabin settings, model version and inputs at prediction time.
 - [ ] Keep measurements separate from estimates. Compare matched trips, check seasonal bias and validate adjustments on separate trips.
+- [ ] Compare matched winter and summer drives before extending the temperature model to air density, battery heating and tyre or road conditions.
 - [ ] Confirm the replacement battery variant and investigate an LG-specific charging curve. Document remaining uncertainty.
 
 ## v1.0 — Public release

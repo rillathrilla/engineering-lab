@@ -4,7 +4,7 @@ A personal collection of interactive experiments in physics and software enginee
 Each experiment starts with a question, makes its assumptions visible and lets you
 change the inputs to see what happens.
 
-## Experiment 01 · EV energy simulator (v0.6)
+## Experiment 01 · EV energy simulator (v0.7.1)
 
 **Does driving faster save time once you include charging?**
 
@@ -12,6 +12,12 @@ With the default 800 km trip, increasing cruising speed from 110 to 130 km/h sav
 about 67 minutes on the road but adds 22 minutes of charging. Both trips require
 two stops. The net saving is about **45 minutes**, at the cost of roughly **28 kWh**
 of additional battery energy.
+
+At the illustrative home and public prices (€0.25 and €0.50 per kWh), that
+raises trip cost from **€49.74 to €64.28**, or €19.24 per hour saved using
+unrounded journey times. Change the prices to match your own trips.
+Choose where you charged before leaving under **What does this trip cost?**
+The example assumes a home start. Stops during the trip always use public DC.
 
 | Cruise speed | Battery use | Driving | Charging | Stop overhead | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -38,8 +44,12 @@ The server serves the whole directory, including Git-ignored files; keep it loca
 
 ## How it works
 
+[Follow a change through the simulator](./FLOW.md) to see why moving the slider
+or changing the maximum speed doesn't require simulating 200 journeys again.
+
 - [physics.js](./physics.js) calculates forces and battery consumption. Drag depends on airspeed; wheel power depends on ground speed. Cabin conditioning has a one-off energy cost and a separate continuous load.
 - [journey.js](./journey.js) tracks battery charge between stations. It adds charging time from a power curve and counts overhead for each stop.
+- [economics.js](./economics.js) prices the energy used, distinguishes public spending from total trip cost and compares the cost of saving time.
 - [script.js](./script.js) compares whole speeds from 1 to 200 km/h, finds the fastest reachable trip up to the selected cap and updates the [interface](./index.html) and [styles](./style.css).
 
 The model assumes constant cruising speed on level ground and equally spaced

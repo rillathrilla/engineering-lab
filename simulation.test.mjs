@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateRoadLoad, windComparison } from './physics.js';
 import { calculateJourney, chargingClock } from './journey.js';
+import { calculateCost, extraCostPerHour } from './economics.js';
 
 const settings = {
     mass: 1919, payload: 0, area: 2.22, cd: 0.23, density: 1.225, wind: 0,
@@ -75,4 +76,56 @@ test('equal opposing winds add drag work proportional to wind speed squared', ()
     close(moderate.head.dragN, calculateRoadLoad(120, settings).dragN);
     close(moderate.tail.dragN, calculateRoadLoad(80, settings).dragN);
     close(moderate.still.kwh, calculateRoadLoad(100, settings).wheels * 0.4);
+});
+
+
+const tariffs = { ...settings, currency: 'EUR', homePrice: 0.25, publicPrice: 0.5, homeEfficiency: 90 };
+
+test('short trip bills only starting energy used, including home losses', () => {
+    const p = { ...tariffs, distanceKm: 50 };
+    const trip = calculateJourney(calculateRoadLoad(100, p), p);
+    const cost = calculateCost(trip, p);
+    close(cost.spending, 0);
+    close(cost.total, trip.requiredKwh / 0.9 * 0.25);
+    close(cost.per100, cost.total * 2);
+});
+
+test('multi-stop trip bills DC losses once and excludes unused reserve', () => {
+    const trip = calculateJourney(calculateRoadLoad(130, tariffs), tariffs);
+    assert.ok(trip.stops.length >= 2);
+    const cost = calculateCost(trip, tariffs);
+    close(cost.publicKwh, trip.stops.reduce((sum, s) => sum + s.energy, 0) / 0.95);
+    close(cost.startKwh, (100 - trip.arrivalPct) * 0.72 / 0.9);
+    close(cost.total, cost.startKwh * 0.25 + cost.publicKwh * 0.5);
+    close(calculateCost(trip, { ...tariffs, currency: 'DKK', homePrice: 1.875, publicPrice: 3.75 }).total, cost.total);
+});
+
+test('public top-up left in the battery counts as spending, not consumption', () => {
+    const cost = calculateCost({ requiredKwh: 9.5, chargeKwh: 19 }, tariffs);
+    close(cost.startCost, 0);
+    close(cost.spending, 10);
+    close(cost.total, 5);
+    assert.equal(calculateCost(null, tariffs), null);
+});
+
+test('cost per hour requires a reachable, shorter time over the same distance', () => {
+    const base = { minutes: 120, distanceKm: 100, cost: 10 };
+    const faster = { ...base, minutes: 90, cost: 15 };
+    close(extraCostPerHour(faster, base), 10);
+    close(extraCostPerHour({ ...faster, cost: 9 }, base), -2);
+    for (const change of [{ minutes: 120 }, { minutes: 130 }, { distanceKm: 50 }, { cost: null }]) {
+        assert.equal(extraCostPerHour({ ...faster, ...change }, base), null);
+    }
+});
+
+test('public starting charge changes costs, not the need for a stop', () => {
+    const trip = { requiredKwh: 19, chargeKwh: 0 };
+    const publicOnly = { ...tariffs, startSource: 'public' };
+    const cost = calculateCost(trip, publicOnly);
+    close(cost.startKwh, 20);
+    close(cost.total, 10);
+    close(cost.spending, 0);
+    close(calculateCost(trip, { ...publicOnly, publicPrice: 1 }).total, 20);
+    close(calculateCost(trip, { ...tariffs, publicPrice: 1 }).total, 19 / 0.9 * 0.25);
+    close(calculateCost({ ...trip, chargeKwh: 9.5 }, publicOnly).total, 10);
 });

@@ -1,5 +1,8 @@
 import { calculateRoadLoad, windComparison } from "./physics.js";
 import { calculateJourney, chargingClock } from "./journey.js";
+import { drawChart, speedAtPosition } from "./chart.js?v=0.7.1";
+import { createComparison } from "./comparison.js?v=0.7.1";
+import { calculateCost, extraCostPerHour, money, unitsPerEuro } from "./economics.js?v=0.7.1";
 
 const byId = id => document.getElementById(id);
 const speedSlider = byId('speed');
@@ -28,6 +31,8 @@ let sweep = [];
 let best;
 let fastest;
 let limit;
+let settings;
+const comparison = createComparison(form, speedSlider, duration);
 const packs = {
     panasonic: { name: 'Panasonic E3LD', capacity: 76, peak: 250 },
     lg: { name: 'LG E5D/E5CD', capacity: 72, peak: 210 }
@@ -35,6 +40,13 @@ const packs = {
 
 function recalculate(event) {
     const fields = form.elements;
+    if (event?.target === fields.currency) {
+        const ratio = unitsPerEuro[fields.currency.value] / unitsPerEuro[fields.currency.dataset.previous];
+        for (const price of [fields.homePrice, fields.publicPrice]) {
+            if (Number.isFinite(price.valueAsNumber)) price.value = Number((price.valueAsNumber * ratio).toPrecision(12));
+        }
+    }
+    fields.currency.dataset.previous = fields.currency.value;
     for (const [selectId, field] of [['weather', 'outside'], ['windPreset', 'wind']]) {
         const select = byId(selectId);
         if (event?.target === select) fields[field].value = select.value;
@@ -59,6 +71,8 @@ function recalculate(event) {
     if (invalid) return;
 
     const params = {
+        startSource: fields.startSource.value,
+        currency: fields.currency.value,
         scenario: fields.scenario.value,
         heatPump: fields.heatPump.checked,
         preconditioned: fields.preconditioned.checked
@@ -78,35 +92,105 @@ function recalculate(event) {
     byId('scenarioHint').textContent = descriptions[params.scenario] + ' Applies to the journey and chart. Not a guaranteed range.';
     byId('energyLabel').textContent = 'Trip average · ' + fields.scenario.value;
     byId('profile').textContent = '2021 Model 3 LR AWD · ' + (packs[byId('pack').value]?.name ?? 'Custom battery');
+
+    // Compare valid values, not the event target: undo and invalid edits can change multiple fields.
+    const displayOnly = ['speedCap', 'currency', 'homePrice', 'publicPrice', 'homeEfficiency', 'startSource'];
+    const reuse = settings && Object.keys(params).every(key =>
+        displayOnly.includes(key) || params[key] === settings[key]);
     settings = params;
-    const clock = chargingClock(params);
     limit = params.speedCap;
+    if (!reuse) rebuildSweep(params);
+    fastest = sweep.slice(0, limit).filter(point => point.trip)
+        .reduce((a, b) => !a || b.trip.totalHours < a.trip.totalHours ? b : a, null);
+    updateSpeed();
+}
+
+function rebuildSweep(params) {
+    const clock = chargingClock(params);
     // One sample for every selectable speed; compare before rounding.
     sweep = Array.from({ length: Number(speedSlider.max) }, (_, index) => {
         const load = calculateRoadLoad(index + 1, params);
         return { ...load, trip: calculateJourney(load, params, clock) };
     });
-    fastest = sweep.slice(0, limit).filter(point => point.trip)
-        .reduce((a, b) => !a || b.trip.totalHours < a.trip.totalHours ? b : a, null);
     best = sweep.reduce((a, b) => a.battery <= b.battery ? a : b);
     byId('optimum').textContent = sweep.every(point => point.battery === best.battery)
         ? `All speeds: ${best.battery.toFixed(1)} Wh/km`
         : `Minimum: ${best.battery.toFixed(1)} Wh/km at ${best.speedKmh} km/h`;
-    updateSpeed();
 }
 
 function duration(hours) {
     const minutes = Math.round(hours * 60);
     if (hours > 0 && minutes === 0) return '<1 min';
+    if (minutes < 60) return minutes + ' min';
     return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+function showCosts(load) {
+    const cost = calculateCost(load.trip, settings);
+    const recommended = calculateCost(fastest?.trip, settings);
+    const format = value => value == null ? '—' : money(value, settings.currency);
+    byId('totalCost').textContent = byId('chosenCost').textContent = format(cost?.total);
+    byId('fastCost').textContent = format(recommended?.total);
+    byId('publicCost').textContent = format(cost?.spending);
+    byId('startCost').textContent = format(cost?.startCost);
+    const publicStart = settings.startSource === 'public';
+    byId('sourceHint').textContent = publicStart
+        ? 'The public price applies to all trip energy. Charging before departure adds no journey time.'
+        : cost && !cost.publicKwh
+            ? 'No charging stops needed. Only the home price affects this trip.'
+            : 'Starting energy uses the home price. Any charging stops use the public price.';
+    byId('per100').textContent = format(cost?.per100);
+    byId('purchases').textContent = cost
+        ? `Before departure: ${cost.startKwh.toFixed(2)} kWh billed for starting energy used (${publicStart ? settings.chargeEfficiency : settings.homeEfficiency}% efficient). En route: ${cost.publicKwh.toFixed(2)} kWh purchased (${settings.chargeEfficiency}% efficient).`
+        : 'No cost estimate for an unreachable trip.';
+
+    const summary = (trip, price) => ({
+        distanceKm: settings.distanceKm, minutes: trip?.totalHours * 60, cost: price?.total
+    });
+    const selected = summary(load.trip, cost);
+    const hourly = load.speedKmh <= limit
+        ? extraCostPerHour(summary(fastest?.trip, recommended), selected) : null;
+    const timePrice = byId('timePrice');
+    timePrice.hidden = hourly == null;
+    timePrice.textContent = hourly == null ? '' : describeSaving(hourly);
+    return selected;
+}
+
+function describeSaving(hourly) {
+    if (Math.abs(hourly * unitsPerEuro[settings.currency]) < 0.005) return 'No extra cost per hour saved.';
+    return money(Math.abs(hourly), settings.currency) + (hourly > 0 ? ' extra' : ' less') + ' per hour saved.';
+}
+
+function showRecommendation(speed, trip) {
+    byId('capTitle').textContent = `Fastest ≤ ${limit} km/h`;
+    function fillColumn(prefix, kmh, result) {
+        byId(prefix + 'Speed').textContent = kmh ? kmh + ' km/h' : '—';
+        byId(prefix + 'Time').textContent = result ? duration(result.totalHours) : '—';
+        byId(prefix + 'Stops').textContent = result?.stops.length ?? '—';
+        byId(prefix + 'Energy').textContent = result ? result.requiredKwh.toFixed(1) + ' kWh' : '—';
+    }
+    fillColumn('chosen', speed, trip);
+    fillColumn('fast', fastest?.speedKmh, fastest?.trip);
+    const message = byId('fastest');
+    if (!fastest) {
+        message.textContent = 'No speed within this limit can reach the next charger or destination with the requested reserve.';
+    } else if (!trip) {
+        message.textContent = `Your selected trip is out of reach. Try ${fastest.speedKmh} km/h instead.`;
+    } else if (speed > limit) {
+        message.textContent = `Your selection exceeds the limit. The fastest trip within it is at ${fastest.speedKmh} km/h.`;
+    } else if (trip.totalHours === fastest.trip.totalHours) {
+        message.textContent = 'Your selected speed already gives the shortest trip within this limit.';
+    } else {
+        const change = fastest.trip.requiredKwh - trip.requiredKwh;
+        const energy = Math.abs(change) < 0.05 ? 'about the same energy'
+            : `${Math.abs(change).toFixed(1)} kWh ${change > 0 ? 'more' : 'less'}`;
+        message.textContent = `At ${fastest.speedKmh} km/h, save ${duration(trip.totalHours - fastest.trip.totalHours)} and use ${energy}.`;
+    }
 }
 
 function showJourney({ speedKmh, trip }) {
     byId('journeyHeading').textContent = `Journey at ${speedKmh} km/h`;
-    const comparison = fastest
-        ? `Fastest up to ${limit} km/h: ${duration(fastest.trip.totalHours)} at ${fastest.speedKmh} km/h.`
-        : 'No speed within the cap can bridge the charger gaps with this reserve.';
-    byId('fastest').textContent = comparison;
+    showRecommendation(speedKmh, trip);
     byId('itinerary').hidden = !trip?.stops.length;
     byId('stops').replaceChildren();
     if (!trip) {
@@ -118,12 +202,6 @@ function showJourney({ speedKmh, trip }) {
     byId('charging').textContent = duration(trip.chargingHours);
     byId('overhead').textContent = duration(trip.overheadHours);
     byId('elapsed').textContent = duration(trip.totalHours);
-    if (speedKmh > limit) {
-        byId('fastest').textContent += ' Selected speed exceeds the comparison cap.';
-    } else if (fastest) {
-        const gap = trip.totalHours - fastest.trip.totalHours;
-        byId('fastest').textContent += gap === 0 ? ' Selected speed is fastest.' : ` Potential saving: ${duration(gap)}.`;
-    }
     byId('tripInfo').textContent = `Trip: ${trip.requiredKwh.toFixed(1)} kWh · Added to battery: ${trip.chargeKwh.toFixed(1)} kWh · Arrival: ${trip.arrivalPct.toFixed(1)}%`
         + (trip.stops.length ? ` · Stops: ${trip.stops.length}` : ' · No charging needed');
     byId('stopCount').textContent = `Charging stops (${trip.stops.length}) · View itinerary`;
@@ -138,7 +216,23 @@ function updateSpeed() {
     const load = sweep[speedSlider.valueAsNumber - 1];
     if (!load) return;
     showJourney(load);
-    showImpact(load);
+    const selected = showCosts(load);
+    comparison.showImpact(load, settings, sweep, packs[byId('pack').value]?.name ?? 'Custom', selected.cost);
+    const pinned = comparison.isPinned ? comparison.baseline : null;
+    const hourly = extraCostPerHour(selected, pinned);
+    const note = byId('costComparison');
+    if (!pinned) {
+        note.textContent = 'Pin a baseline, then change speed to compare costs.';
+    } else if (pinned.cost == null || selected.cost == null) {
+        note.textContent = 'Both trips must be reachable to compare costs.';
+    } else {
+        const difference = selected.cost - pinned.cost;
+        const change = Math.abs(difference * unitsPerEuro[settings.currency]) < 0.005
+            ? 'Same cost' : money(Math.abs(difference), settings.currency) + (difference > 0 ? ' more' : ' less');
+        const time = pinned.distanceKm !== settings.distanceKm ? 'Use the same distance to compare time savings.'
+            : hourly == null ? 'No time saved.' : describeSaving(hourly);
+        note.textContent = `${change} vs pinned trip (${money(pinned.cost, settings.currency)}). ${time}`;
+    }
     showWind(load.speedKmh);
     for (const [name, factor] of Object.entries(load.factors)) {
         byId(name).textContent = (load.expected * factor).toFixed(1);
@@ -159,118 +253,14 @@ function updateSpeed() {
     for (const id of ['wheels', 'airEnergy', 'rollEnergy', 'loss', 'auxiliary', 'climate', 'startup', 'adjustment']) {
         byId(id).textContent = `${load[id].toFixed(1)} Wh/km`;
     }
-    drawChart(load);
+    renderChart();
 }
 
-const left = 64;
-const right = 18;
-
-function drawChart(selected) {
-    const width = chart.clientWidth;
-    const x = speed => left + (speed - 1) / (sweep.length - 1) * (width - left - right);
-    const baseline = pinned ?? previous;
-    const values = sweep.map(point => point.battery).concat(baseline?.curve ?? []);
-    const min = Math.min(...values);
-    const max = Math.max(1, ...values);
-    // At 1 km/h the heater alone can dwarf the rest of the curve.
-    const logarithmic = min > 0 && max > 5 * min;
-    const low = logarithmic ? Math.log(min) : 0;
-    const high = logarithmic ? Math.log(max) : max;
-    const scale = value => logarithmic ? Math.log(value) : value;
-    const y = value => 218 - 180 * (scale(value) - low) / (high - low);
-
-    let axes = `<text x="0" y="15">Wh/km${logarithmic ? ' (log)' : ''}</text>`;
-    for (let i = 0; i <= 4; i++) {
-        const tick = low + (high - low) * i / 4;
-        const value = logarithmic ? Math.exp(tick) : tick;
-        const row = 218 - 45 * i;
-        axes += `<path d="M${left} ${row} H${width - right}" stroke="#dce3ee"/>
-            <text x="${left - 8}" y="${row + 4}" text-anchor="end">${Number(value.toPrecision(3))}</text>`;
-    }
-    for (const speed of [1, 50, 100, 150, 200]) {
-        axes += `<text x="${x(speed)}" y="238" text-anchor="middle">${speed}</text>`;
-    }
-    byId("overlay").hidden = !baseline;
-    const comparison = baseline?.curve.map((value, i) => x(i + 1) + "," + y(value)).join(" ");
-    if (baseline) {
-        const same = baseline.curve.every((value, i) => value === sweep[i].battery);
-        byId("overlay").textContent = (pinned ? "Pinned" : "Previous") + " · " + baseline.name
-            + (same ? " · Curves overlap" : " · Dashed orange curve") + " · Orange ring: reference speed";
-    }
-    const points = sweep.map(p => `${x(p.speedKmh)},${y(p.battery)}`).join(' ');
-    chart.innerHTML = `<g font-size="12" fill="#526078">${axes}
-        <text x="${width / 2}" y="257" text-anchor="middle">Speed (km/h)</text></g>
-        <polyline points="${points}" fill="none" stroke="#204fc4" stroke-width="3"/>
-        ${baseline ? `<polyline points="${comparison}" fill="none" stroke="#b6550c" stroke-dasharray="6 5" stroke-width="2"/>` : ""}
-        <path d="M${x(selected.speedKmh)} 30 V218" stroke="#204fc4" stroke-dasharray="4 4"/>
-        <circle cx="${x(best.speedKmh)}" cy="${y(best.battery)}" r="9" fill="#087454"/>
-        <circle cx="${x(selected.speedKmh)}" cy="${y(selected.battery)}" r="5" stroke="white" stroke-width="2" fill="#204fc4"/>
-        ${baseline ? `<circle cx="${x(baseline.speed)}" cy="${y(baseline.rate)}" r="11" fill="none" stroke="#b6550c" stroke-width="2"/>` : ""}`;
-}
-
-// Keep the last valid edit separate from a longer-lived pinned comparison.
-let settings;
-let current;
-let previous;
-let pinned;
-let editing;
-let editName;
-const controls = [...form.querySelectorAll('input, select'), speedSlider];
-
-function snapshot(load) {
-    const pack = packs[byId('pack').value]?.name ?? 'Custom';
-    return {
-        name: `${pack} · ${load.speedKmh} km/h · ${settings.distanceKm} km · ${settings.scenario}`,
-        speed: load.speedKmh,
-        rate: load.battery,
-        energy: load.battery * settings.distanceKm / 1000,
-        minutes: load.trip ? load.trip.totalHours * 60 : null,
-        stops: load.trip?.stops.length ?? null,
-        curve: sweep.map(point => point.battery),
-        values: controls.map(el => el.matches('[type=checkbox],[type=radio]') ? el.checked : el.value)
-    };
-}
-
-function delta(id, value, base, digits, unit, withPercent = false) {
-    const field = byId(id);
-    field.className = '';
-    if (base == null || value === null) {
-        field.textContent = base === undefined ? '' : '—';
-        return;
-    }
-    const diff = value - base;
-    const change = Number(diff.toFixed(digits));
-    if (!change) {
-        field.textContent = diff ? `<${10 ** -digits} ${unit}` : 'Unchanged';
-        return;
-    }
-    const sign = change > 0 ? '+' : '−';
-    field.className = change > 0 ? 'increase' : 'decrease';
-    const suffix = unit === 'stops' && Math.abs(change) === 1 ? 'stop' : unit;
-    field.textContent = `${sign}${Math.abs(change)} ${suffix}`;
-    if (withPercent && base > 0) {
-        field.textContent += ` (${sign}${(100 * Math.abs(diff) / base).toFixed(1)}%)`;
-    }
-}
-
-function showImpact(load) {
-    current = snapshot(load);
-    const ref = pinned ?? previous;
-    byId('reference').textContent = pinned ? 'Pinned · ' + pinned.name
-        : previous ? 'Last edit · ' + editName + ' · vs ' + previous.rate.toFixed(1) + ' Wh/km'
-        : 'Live results · Edit a setting to compare';
-    byId('undo').disabled = !previous;
-    byId('pin').textContent = pinned ? 'Unpin' : 'Pin baseline';
-    byId('rateNow').textContent = current.rate.toFixed(1) + ' Wh/km';
-    byId('tripNow').textContent = current.energy.toFixed(2) + ' kWh';
-    byId('timeNow').textContent = load.trip ? duration(load.trip.totalHours) : 'Out of reach';
-    byId('stopsNow').textContent = load.trip ? current.stops + (current.stops === 1 ? ' stop' : ' stops') : '—';
-    for (const [id, key, digits, unit] of [
-        ['rateDelta', 'rate', 1, 'Wh/km'], ['tripDelta', 'energy', 2, 'kWh'],
-        ['timeDelta', 'minutes', 0, 'min'], ['stopsDelta', 'stops', 0, 'stops']
-    ]) {
-        delta(id, current[key], ref?.[key], digits, unit, key === 'rate');
-    }
+function renderChart() {
+    drawChart(chart, byId('overlay'), {
+        selected: sweep[speedSlider.valueAsNumber - 1], sweep, best,
+        baseline: comparison.baseline, pinned: comparison.isPinned
+    });
 }
 
 function showWind(speed) {
@@ -289,53 +279,37 @@ function showWind(speed) {
     byId('windResult').textContent = `Round trip: ${(head.kwh + tail.kwh).toFixed(2)} vs ${(2 * still.kwh).toFixed(2)} kWh in still air · ${extraKwh.toFixed(3)} kWh extra`;
 }
 
-function beginEdit(control) {
-    if (editing === control && ['number', 'range'].includes(control.type)) return;
-    editing = control;
-    previous = current;
-    editName = control === speedSlider ? 'Speed' : control.name === 'scenario' ? 'Planning scenario'
-        : control === byId('pack') ? 'Battery pack'
-        : control.labels[0].firstChild.textContent.trim() || control.labels[0].textContent.trim();
-}
-
 chart.addEventListener('click', event => {
-    const fraction = (event.clientX - chart.getBoundingClientRect().left - left)
-        / (chart.clientWidth - left - right);
-    beginEdit(speedSlider);
-    speedSlider.value = Math.round(1 + fraction * (sweep.length - 1));
-    editing = null;
+    comparison.beginEdit(speedSlider);
+    speedSlider.value = speedAtPosition(chart, event.clientX, sweep.length);
+    comparison.endEdit();
     updateSpeed();
 });
 speedSlider.addEventListener('input', () => {
-    beginEdit(speedSlider);
+    comparison.beginEdit(speedSlider);
     updateSpeed();
 });
 form.addEventListener('input', event => {
-    beginEdit(event.target);
+    comparison.beginEdit(event.target);
     recalculate(event);
 });
 for (const el of [speedSlider, form]) {
-    el.addEventListener('change', () => { editing = null; });
+    el.addEventListener('change', () => { comparison.endEdit(); });
 }
 byId('pin').addEventListener('click', () => {
-    pinned = pinned ? null : current;
+    comparison.togglePin();
     updateSpeed();
 });
 byId('undo').addEventListener('click', () => {
-    controls.forEach((control, index) => {
-        const value = previous.values[index];
-        if (typeof value === 'boolean') control.checked = value;
-        else control.value = value;
-    });
-    previous = editing = null;
+    comparison.undo();
     recalculate();
 });
-byId('demoWind').addEventListener('change', () => showWind(current.speed));
+byId('demoWind').addEventListener('change', () => showWind(speedSlider.valueAsNumber));
 form.addEventListener('reset', () => {
-    previous = pinned = editing = null;
+    comparison.reset();
     speedSlider.value = speedSlider.defaultValue;
     byId('demoWind').value = '20';
     setTimeout(recalculate, 0);
 });
-window.addEventListener('resize', () => drawChart(sweep[speedSlider.valueAsNumber - 1]));
+window.addEventListener('resize', renderChart);
 recalculate();

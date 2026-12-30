@@ -1,4 +1,4 @@
-# How the EV simulator works · v0.6
+# How the EV simulator works · v0.7.1
 
 Does driving faster get you there sooner once you include charging?
 Try the [800 km example](./README.md):
@@ -16,6 +16,8 @@ a different row. Changing the weather changes the numbers in the table.
 | --- | --- |
 | Open the page | Read the defaults and calculate all 200 rows. |
 | Move the slider or click the graph | Look up one row and refresh the display. |
+| Change only the maximum speed to consider | Search the saved rows again. The selected journey stays the same. |
+| Change starting charge source, prices, currency or home efficiency | Reprice the selected and recommended trips without rebuilding the table. |
 | Change a setting such as wind or heating | Rebuild the table, then display the selected row. |
 | Pin a result | Keep a copy of the results and curve to compare against later edits. |
 
@@ -46,13 +48,46 @@ a different row. Changing the weather changes the numbers in the table.
    selected speed. At 100 km/h, `updateSpeed` reads row 99 because JavaScript
    counts from zero, updates the figures and redraws the graph.
 
-## What are the changes measured against?
+## Two different comparisons
+
+The **Fastest** column compares your selected speed with other speeds under
+the same conditions. At the default 100 km/h, lower the maximum from 130 to
+110 km/h. The recommended journey changes, but you are still driving at
+100 km/h. [script.js](./script.js) compares all valid settings except the
+limit before reusing the table. Checking values rather than just the last
+field edited also handles Undo and corrections after invalid inputs.
+
+The **live results** compare edits instead. [comparison.js](./comparison.js)
+stores the values needed for Undo and the reference curve for the graph.
+[chart.js](./chart.js) draws the curves and converts a click back to a speed
+using the same graph margins.
 
 Without a pin, the comparison uses the result before your last edit. One
 continuous slider drag counts as one edit. Pinning keeps the reference fixed
 through multiple edits. Undo restores the previous controls, not the pinned
 scenario. The wind demonstration runs its own three calculations at the
 selected speed without changing the journey settings.
+
+## From battery energy to cost
+
+[economics.js](./economics.js) uses the journey's battery demand and total
+top-ups. For example, adding 19 kWh at 95% DC efficiency means buying
+20 kWh. At €0.50/kWh that costs €10. The charging clock already accounts for
+the loss in **time**; the cost calculation uses it once to find **billed energy**.
+Changing DC efficiency therefore affects journey time, unlike changing a price.
+
+Public top-ups cover demand first. Any remaining demand is priced as starting
+energy using the selected home AC or public DC price and efficiency.
+Charging before leaving does not count as a stop or add time. On a trip with
+no stops, only the selected source affects costs. Unused starting energy is not billed
+to the trip. A surplus public top-up still counts as spending, not consumption.
+
+Pinned costs stay in euros at their original tariffs. Switching currency converts
+both prices and the displayed comparison using the illustrative 7.50 DKK per euro.
+For two reachable trips of equal distance, divide the extra cost by hours saved
+only when the new trip is faster. A negative result means it also costs less.
+
+## Limits
 
 The model assumes steady cruising and regularly spaced charging opportunities,
 not a mapped route. The [simulation tests](./simulation.test.mjs) check model

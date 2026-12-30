@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EV Energy Simulator · Engineering Lab</title>
-    <link rel="stylesheet" href="style.css">
-    <script type="module" src="script.js"></script>
+    <link rel="stylesheet" href="style.css?v=0.7.1">
+    <script type="module" src="script.js?v=0.7.1"></script>
 </head>
 <body data-mode="detailed">
     <header>
         <strong><span class="mark" aria-hidden="true">///</span> Engineering Lab</strong>
-        <small>Experiment 01 &nbsp; / &nbsp; v0.6</small>
+        <small>Experiment 01 &nbsp; / &nbsp; v0.7.1</small>
     </header>
     <main>
         <h1>EV energy simulator</h1>
@@ -35,6 +35,7 @@
                 <div><b id="tripNow"></b><span id="tripDelta"></span></div>
                 <div><b id="timeNow"></b><span id="timeDelta"></span></div>
                 <div><b id="stopsNow"></b><span id="stopsDelta"></span></div>
+                <div><b id="costNow" aria-label="Trip energy cost"></b><span id="costDelta"></span></div>
             </div>
         </aside>
         <div class="instrument">
@@ -98,7 +99,7 @@
                             <option disabled value="custom">Custom battery</option>
                         </select>
                     </label>
-                    <label>Danish weather · illustrative
+                    <label>Danish temperature presets
                         <select id="weather">
                             <option value="2">Winter · 2°C</option>
                             <option value="10" selected>Spring / autumn · 10°C</option>
@@ -125,6 +126,7 @@
                     <label>Cabin target (°C)<input type="number" name="cabin" value="21" min="15" max="30" step="any" required></label>
                     <label>General auxiliary load (kW)<input name="aux" type="number" min="0" max="100" step="any" value="0.5" aria-describedby="auxHelp" required></label>
                 </div>
+                <p class="note">These examples change cabin heating or cooling only. Wind is separate. The model keeps air density and tyre resistance fixed and does not simulate battery heating.</p>
                 <p id="auxHelp" class="note detail">Audio, infotainment and intermittent defogging share one average power estimate because their draw varies with use. We model cabin heating and cooling separately, so include only the extra power used for defogging.</p>
                 <div class="checks detail">
                     <label><input type="checkbox" name="heatPump" checked> Heat pump heating</label>
@@ -167,7 +169,23 @@
                     <div><dt>Stop overhead</dt><dd id="overhead"></dd></div>
                     <div><dt>Total time</dt><dd id="elapsed"></dd></div>
                 </dl>
-                <p id="fastest"></p>
+                <section class="recommendation" aria-labelledby="recommendationTitle">
+                    <h3 id="recommendationTitle">Recommended speed for the fastest trip</h3>
+                    <label>Maximum speed to consider (km/h)<input name="speedCap" type="number" min="1" max="200" value="130" required aria-describedby="capHint"></label>
+                    <p id="capHint">Trip time includes charging stops. Changing this limit leaves your selected speed and live results unchanged.</p>
+                    <table>
+                        <thead><tr><th scope="col">Journey</th><th scope="col">Selected</th><th scope="col" id="capTitle">Fastest</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">Speed</th><td id="chosenSpeed"></td><td id="fastSpeed"></td></tr>
+                            <tr><th scope="row">Total time</th><td id="chosenTime"></td><td id="fastTime"></td></tr>
+                            <tr><th scope="row">Stops</th><td id="chosenStops"></td><td id="fastStops"></td></tr>
+                            <tr><th scope="row">Energy</th><td id="chosenEnergy"></td><td id="fastEnergy"></td></tr>
+                            <tr><th scope="row">Trip cost</th><td id="chosenCost"></td><td id="fastCost"></td></tr>
+                        </tbody>
+                    </table>
+                    <p id="fastest" role="status"></p>
+                    <p id="timePrice"></p>
+                </section>
                 <p id="tripInfo"></p>
                 <details class="detail" id="itinerary">
                     <summary id="stopCount"></summary>
@@ -178,16 +196,50 @@
                     <label class="detail">Usable battery (kWh)<input name="capacityKwh" type="number" min="0.1" max="5000" step="any" value="72" required></label>
                     <label>Starting charge (%)<input name="startPct" type="number" min="0" max="100" step="any" value="100" required></label>
                     <label>Reserve at all arrivals (%)<input name="reservePct" type="number" min="0" max="100" step="any" value="10" required></label>
-                    <label>Comparison speed cap (km/h)<input name="speedCap" type="number" min="1" max="200" value="130" required></label>
                     <label class="detail">Charger spacing (km)<input name="spacingKm" type="number" min="10" max="500" value="50" required></label>
                     <label class="detail">Preferred departure (%)<input name="targetPct" type="number" min="1" max="100" step="any" value="80" required></label>
                     <label class="detail">Overhead per stop (min)<input name="stopMin" type="number" min="0" max="180" step="any" value="5" required></label>
                     <label class="detail">Station limit (kW)<input name="chargeKw" type="number" min="1" max="1000" step="any" value="250" required></label>
                     <label class="expert">Car peak DC (kW)<input name="peakKw" type="number" min="1" max="250" step="any" value="210" required></label>
-                    <label class="expert">DC efficiency (%)<input name="chargeEfficiency" type="number" min="1" max="100" step="any" value="95" required></label>
-                    <label class="expert">Available car power (%)<input name="conditioning" type="number" min="1" max="100" step="any" value="100" required></label>
+                    <label class="expert">Available charging power (%)<input name="conditioning" type="number" min="1" max="100" step="any" value="100" required></label>
                 </div>
-                <p class="note detail">The cap limits the fastest-trip search, not the slider. Stations are hypothetical, starting at km 0. Overhead covers access, waiting and plugging in. Lower available car power to explore slower charging with a cold battery.</p>
+                <p class="note detail">Stations are hypothetical, starting at km 0. Overhead covers access, waiting and plugging in.
+                    <span class="expert">Lower available charging power to simulate a cold battery accepting less power from the station.</span>
+                </p>
+            </section>
+            <section class="analysis prices">
+                <h2>What does this trip cost?</h2>
+                <div class="fields">
+                    <label>Where did you charge before leaving?
+                        <select name="startSource">
+                            <option value="home">Home (AC)</option>
+                            <option value="public">Public fast charger (DC)</option>
+                        </select>
+                    </label>
+                    <p id="sourceHint"></p>
+                </div>
+                <dl class="losses">
+                    <div><dt>Trip energy cost</dt><dd id="totalCost"></dd></div>
+                    <div><dt>Starting energy used</dt><dd id="startCost"></dd></div>
+                    <div><dt>Paid at stops en route</dt><dd id="publicCost"></dd></div>
+                    <div><dt>Cost per 100 km</dt><dd id="per100"></dd></div>
+                </dl>
+                <p id="costComparison" role="status"></p>
+                <div class="fields">
+                    <label>Currency<select name="currency"><option>EUR</option><option>DKK</option></select></label>
+                    <label>Home price per kWh<input name="homePrice" type="number" min="0" max="10000" step="any" value="0.25" required></label>
+                    <label>Public price per kWh<input name="publicPrice" type="number" min="0" max="10000" step="any" value="0.50" required></label>
+                    <label class="expert">Home efficiency (%)<input name="homeEfficiency" type="number" min="1" max="100" step="any" value="90" required></label>
+                    <label class="expert">Public DC efficiency (%)<input name="chargeEfficiency" type="number" min="1" max="100" step="any" value="95" required></label>
+                </div>
+                <p class="note">Editable examples from trips in Poland and Germany, not live tariffs: €0.50/kWh at Tesla Superchargers or €1.00/kWh at other fast chargers. Switching currency converts both prices at an illustrative €1 = 7.50 DKK.</p>
+                <p id="purchases" class="detail"></p>
+                <details>
+                    <summary>What does charging efficiency mean?</summary>
+                    <p>At 95% efficiency, paying for 20 kWh adds 19 kWh to the battery. The other 1 kWh goes to losses such as heat and equipment running during charging. This is separate from the battery’s charge level.</p>
+                    <p>Use the illustrative defaults (90% home, 95% public DC) if you have no measurements. To estimate your own, divide energy stored by energy billed for the same session and multiply by 100. Compare several sessions of the same type. Adjust the estimates in Realistic mode.</p>
+                </details>
+                <p class="note">Trip cost includes charging losses and excludes unused battery energy. Public spending is shown separately, not added on top. No parking or session fees.</p>
                 <button type="reset">Reset simulation</button>
             </section>
         </form>
@@ -226,6 +278,8 @@
         </section>
         <details>
             <summary>Model assumptions &amp; equations</summary>
+            <p>Purchased kWh = battery kWh ÷ charging efficiency. We count en-route top-ups towards trip energy first, then price the remainder at the selected starting rate. Any surplus top-up is paid for but not counted as energy used. Mains preconditioning is excluded.</p>
+            <p>Extra cost per hour saved = difference in trip costs ÷ hours saved, using unrounded times. This comparison requires equal distances and a faster, reachable trip.</p>
             <p>These are estimates, not measurements. Efficiency, auxiliary power and rolling coefficient are constant throughout each speed sweep. No acceleration, elevation changes or regenerative braking are modelled.</p>
             <ul>
                 <li>Speed (m/s) = speed (km/h) ÷ 3.6.</li>
