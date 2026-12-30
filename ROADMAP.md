@@ -17,16 +17,44 @@ Check items when implemented. Unchecked ideas are candidates, not commitments.
 - [x] Pin a vehicle or scenario and overlay its consumption curve and selected speed on the same axes.
 - [x] Compare drag and wheel energy on equal headwind and tailwind legs against a still-air round trip.
 
-## Visual design
+## v0.7 — Journey economics
 
-- [ ] Refine typography, spacing, icons and vehicle imagery while keeping comparisons legible on small screens.
+What does driving faster cost?
 
-## Real driving and validation
+- [ ] Set home and public electricity prices in EUR or DKK. Use editable examples from trips in Poland and Germany (€0.50/kWh at Tesla, €1.00/kWh at other fast chargers), not live tariffs.
+- [ ] Distinguish battery energy from purchased energy. Account for home and DC charging losses separately.
+- [ ] Show the cost of energy used, en-route spending and cost per 100 km. Don't bill unused starting energy as trip consumption.
+- [ ] Compare costs against a pinned baseline. Show the extra cost per hour saved only for comparable trips with a positive time saving.
+- [ ] Test a trip without a charging stop, one with multiple stops and an equal-time comparison.
 
-- [ ] Add a private trip entry form and history view. Capture distance, elapsed driving time, measured Wh/km, weather, cabin settings and the model inputs at prediction time. Keep observations separate from estimates.
-- [ ] Compare predicted and measured energy on matched trips. Check for seasonal bias and validate adjustments on separate trips.
-- [ ] Confirm the replacement pack and investigate an LG-specific charging curve.
+## v0.8 — Interactive engineering diagrams
+
+Can the illustration explain what changes the results?
+
+- [ ] Refine the Model 3 silhouette while keeping the blueprint style. Review typography, spacing and technical icons on small screens.
+- [ ] Link selectable SVG parts to settings in both directions: tyres to rolling resistance, body to drag, battery to capacity and charge port to charging limits.
+- [ ] Explore a cutaway that switches between a heat pump and resistive heating.
+- [ ] Animate the existing wind experiment: equal ground speeds in opposite directions, one wind direction, relative airspeeds, force arrows and a still-air reference.
+- [ ] Keep diagrams usable by keyboard and provide a static alternative for reduced motion.
+
+## v0.9 — Real driving and validation
+
+How well does the model predict a trip it hasn't seen?
+
+- [ ] Add private, browser-local trip entry and history with export. Record distance, driving time, measured Wh/km, weather, cabin settings, model version and inputs at prediction time.
+- [ ] Keep measurements separate from estimates. Compare matched trips, check seasonal bias and validate adjustments on separate trips.
+- [ ] Confirm the replacement battery variant and investigate an LG-specific charging curve. Document remaining uncertainty.
+
+## v1.0 — Public release
+
+- [ ] Create the Engineering Lab homepage and give the simulator its own directory and technical notes. Update links and test paths.
+- [ ] Review mobile layouts, keyboard navigation, contrast and accessibility.
+- [ ] Run model tests automatically and verify the published simulator in a browser.
+- [ ] Document assumptions, data sources and validation results. Publish the article “Is driving faster in an electric vehicle actually faster?”
+- [ ] Deploy the public site to GitHub Pages without personal trip data or private notes.
 
 ## Later experiments
 
+- [ ] Multiple providers on a single journey, live tariffs and geographical routing.
+- [ ] Additional vehicle illustrations and 3D views where they help explain the physics.
 - [ ] Investigate voice queries and agent access. Prefer a structured scenario request and result over screen scraping. Verify in-car support before designing an integration.
