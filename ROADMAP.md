@@ -37,6 +37,14 @@ Can the illustration explain what changes the results?
 - [ ] Animate the existing wind experiment: equal ground speeds in opposite directions, one wind direction, relative airspeeds, force arrows and a still-air reference.
 - [ ] Keep diagrams usable by keyboard and provide a static alternative for reduced motion.
 
+## Vehicle and trip presets — version to decide
+
+How do different cars perform on the same journey?
+
+- [ ] Add editable vehicle presets alongside the Model 3. Candidates include the BYD Seal and other Chinese EVs, and European EVs such as the VW ID.4 and Škoda Enyaq. Specify market, model year and trim; distinguish sourced specifications from estimates, especially for charging curves.
+- [ ] Add reusable trip presets, such as a short commute, a motorway journey and a long cross-border drive. Show the assumed distance, speed and conditions. Loading a trip should leave the vehicle unchanged, and vice versa.
+- [ ] Build on pinned comparisons to show two models side by side at the same speed, distance, weather, cabin target, starting charge percentage and reserve. Compare Wh/km, trip kWh, stops, total time and cost at the same tariffs.
+
 ## v0.9 — Real driving and validation
 
 How well does the model predict a trip it hasn't seen?
