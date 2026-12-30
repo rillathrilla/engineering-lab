@@ -9,6 +9,8 @@ technical judgement alongside the working implementation.
 ## Collaboration
 
 - Explain unfamiliar concepts before implementing them.
+- Before adding something we haven't discussed, briefly explain
+  what it solves and why it's worth the extra complexity.
 - In chat, write equations as readable Markdown or code, e.g.
   `F_drag = 0.5 × ρ × Cd × A × v²`. Avoid bracketed LaTeX
   (`\[ ... \]`), which does not render in my chat interface.

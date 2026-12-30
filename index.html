@@ -108,8 +108,9 @@
                 <div class="fields detail">
                     <label>Outside (°C)<input type="number" name="outside" value="10" min="-50" max="60" step="any" required></label>
                     <label>Cabin target (°C)<input type="number" name="cabin" value="21" min="15" max="30" step="any" required></label>
-                    <label>Electronics, audio &amp; defog (kW)<input name="aux" type="number" min="0" max="100" step="any" value="0.5" required></label>
+                    <label>General auxiliary load (kW)<input name="aux" type="number" min="0" max="100" step="any" value="0.5" aria-describedby="auxHelp" required></label>
                 </div>
+                <p id="auxHelp" class="note detail">Audio, infotainment and intermittent defogging share one average power estimate because their draw varies with use. We model cabin heating and cooling separately, so include only the extra power used for defogging.</p>
                 <div class="checks detail">
                     <label><input type="checkbox" name="heatPump" checked> Heat pump heating</label>
                     <label><input type="checkbox" name="preconditioned"> Cabin preconditioned on mains</label>
@@ -190,7 +191,7 @@
                 <div><dt>Cabin maintenance</dt><dd id="climate"></dd></div>
                 <div><dt>Initial conditioning</dt><dd id="startup"></dd></div>
                 <div><dt>Planning adjustment</dt><dd id="adjustment"></dd></div>
-                <div><dt>General electrics</dt><dd id="auxiliary"></dd></div>
+                <div><dt>General auxiliary load</dt><dd id="auxiliary"></dd></div>
             </dl>
         </section>
         <details>
