@@ -1,6 +1,6 @@
-import { calculateRoadLoad, windComparison } from "./physics.js?v=0.7.2";
-import { calculateJourney, chargingClock } from "./journey.js?v=0.7.3";
-import { setupChargingLab } from "./charging-lab.js?v=0.7.3";
+import { calculateRoadLoad, windComparison } from "./physics.js?v=0.7.4";
+import { calculateJourney, chargingClock } from "./journey.js?v=0.7.5";
+import { setupChargingLab } from "./charging-lab.js?v=0.7.5";
 import { drawChart, speedAtPosition } from "./chart.js?v=0.7.1";
 import { createComparison } from "./comparison.js?v=0.7.1";
 import { calculateCost, extraCostPerHour, money, unitsPerEuro } from "./economics.js?v=0.7.1";
@@ -77,6 +77,7 @@ function recalculate(event) {
         currency: fields.currency.value,
         scenario: fields.scenario.value,
         heatPump: fields.heatPump.checked,
+        speedHeating: fields.speedHeating.checked,
         preconditioned: fields.preconditioned.checked
     };
     for (const input of form.querySelectorAll('input[type=number]')) {
@@ -85,7 +86,8 @@ function recalculate(event) {
 
     const wind = params.wind === 0 ? 'Still air'
         : `${Math.abs(params.wind)} km/h ${params.wind > 0 ? 'headwind' : 'tailwind'}`;
-    byId('conditions').textContent = `${params.outside}°C · ${wind}`;
+    byId('conditions').textContent = `${params.outside}°C · ${wind}`
+        + (params.speedHeating && params.cabin > params.outside ? ' · Experimental heating' : '');
     const descriptions = {
         optimistic: `${params.discount}% below expected. Explore favourable conditions.`,
         expected: 'Uses the physical model without a planning adjustment.',
@@ -241,9 +243,12 @@ function updateSpeed() {
         byId(name).textContent = (load.expected * factor).toFixed(1);
     }
     byId("environment").textContent = `Air density: ${load.density.toFixed(3)} kg/m³ · Rolling coefficient: ${load.crr.toFixed(5)} · Battery warming: ${settings.packHeatKwh} kWh at departure.`;
-    const { climateKw, startupKwh, cop, savedKwh, heating, heatPump } = load.cabin;
-    byId('thermal').textContent = `Cabin: ${climateKw.toFixed(2)} kW while driving · ${startupKwh.toFixed(2)} kWh at start. `
-        + (climateKw === 0 ? 'No temperature difference.'
+    const { climateKw, startupKwh, maintenanceKwh, totalKwh, heatLoss, cop, savedKwh, heating, heatPump } = load.cabin;
+    byId('cabinStart').textContent = startupKwh.toFixed(2) + ' kWh';
+    byId('cabinDrive').textContent = maintenanceKwh.toFixed(2) + ' kWh';
+    byId('cabinTotal').textContent = totalKwh.toFixed(2) + ' kWh';
+    byId('thermalInfo').textContent = `${heatLoss.toFixed(1)} W/K · ${climateKw.toFixed(2)} kW while driving · ${(load.climate + load.startup).toFixed(1)} Wh/km including start. `
+        + (settings.cabin === settings.outside ? 'No temperature difference.'
             : !heating ? `Cooling COP ${cop.toFixed(2)}. Heating choice does not affect cooling.`
             : `Heating COP ${cop.toFixed(2)} · ${savedKwh.toFixed(2)} kWh ${heatPump ? "saved vs resistive heating" : "extra vs a heat pump"} on this trip (before margins).`);
     byId('speedValue').textContent = load.speedKmh;

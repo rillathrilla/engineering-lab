@@ -1,9 +1,9 @@
-import { chargingClock, chargingPower, compareStops } from './journey.js?v=0.7.3';
+import { chargingClock, chargingPower, compareStops } from './journey.js?v=0.7.5';
 
 const byId = id => document.getElementById(id);
 const minutes = value => value < 0.05 && value > 0 ? '<0.1 min' : value.toFixed(1) + ' min';
 
-function drawCurve(svg, params, start, end) {
+function drawCurve(svg, params, start, midpoint, end) {
     const width = svg.clientWidth;
     const x = pct => 40 + (width - 62) * pct / 100;
     const ceiling = Math.max(50, Math.ceil(params.chargeKw / 50) * 50);
@@ -18,6 +18,8 @@ function drawCurve(svg, params, start, end) {
             <text x="${x(i * 25)}" y="221" text-anchor="middle">${i * 25}%</text>`);
     }
     svg.innerHTML = `<rect x="${x(start)}" y="25" width="${x(end)-x(start)}" height="175" fill="#e6efff"/>
+        <path d="M${x(start)} 6 H${x(end)}" stroke="#204fc4" stroke-width="5"/>
+        <path d="M${x(start)} 16 H${x(midpoint)}" stroke="#087454" stroke-width="5"/>
         <g fill="#526078" font-size="12"><text x="8" y="15">kW</text>${labels.join('')}
         <text x="${x(50)}" y="242" text-anchor="middle">Battery charge</text></g>
         <polyline points="${points.join(' ')}" fill="none" stroke="#204fc4" stroke-width="3"/>
@@ -48,17 +50,23 @@ export function setupChargingLab() {
         byId('chargeMinutes').textContent = minutes(hours * 60);
         byId('averagePower').textContent = (energy / hours * 100 / params.chargeEfficiency).toFixed(1) + ' kW';
         byId('curveInfo').textContent = `Station limit: ${params.chargeKw} kW · At ${start}%: ${chargingPower(start, params).toFixed(1)} kW · At ${end}%: ${chargingPower(end, params).toFixed(1)} kW`;
-        drawCurve(chart, params, start, end);
-
-        const result = compareStops(clock, delay.valueAsNumber);
+        const result = compareStops(clock, delay.valueAsNumber, start, end);
+        drawCurve(chart, params, start, result.midpoint, end);
+        byId('longWindow').textContent = `2 stops · ${start}–${end}%`;
+        byId('shortWindow').textContent = `4 stops · ${start}–${result.midpoint}%`;
+        byId('longDetail').textContent = `${energy.toFixed(2)} kWh per stop · ${minutes(result.long)} charging in total`;
+        byId('shortDetail').textContent = `${(energy / 2).toFixed(2)} kWh per stop · ${minutes(result.short)} charging in total`;
         byId('delayValue').textContent = delay.value + ' min';
-        byId('strategyInfo').textContent = `Both strategies add ${(params.capacityKwh * 1.4).toFixed(1)} kWh. Active charging takes ${minutes(result.long)} over two stops or ${minutes(result.short)} over four. Assume a charger is available at each 10% arrival. Totals below include overhead, not driving.`;
+        byId('strategyInfo').textContent = `Both add ${(2 * energy).toFixed(2)} kWh. Four stops each add half the selected top-up. Assume a charger is available each time you reach ${start}%. Times include overhead, not driving.`;
         byId('longStops').textContent = minutes(result.longTotal);
         byId('shortStops').textContent = minutes(result.shortTotal);
         const gap = result.longTotal - result.shortTotal;
-        const verdict = Math.abs(gap) < 0.05 ? 'Both take the same time to the nearest 0.1 minute.'
+        const verdict = Math.abs(gap) < 0.05 ? 'Both take nearly the same time.'
             : (gap > 0 ? 'Four short stops' : 'Two long stops') + ' save ' + minutes(Math.abs(gap)) + '.';
-        byId('strategyResult').textContent = verdict + ' Break-even overhead: ' + minutes(Math.max(0, result.breakEven)) + ' per stop.';
+        // Power can rise at low charge, making short stops slower even without overhead.
+        byId('strategyResult').textContent = verdict + (result.breakEven < -1e-9
+            ? ' Two stops are faster even without overhead.'
+            : ' Break-even overhead: ' + minutes(result.breakEven < 1e-9 ? 0 : result.breakEven) + ' per stop.');
     }
 
     panel.addEventListener('input', event => {

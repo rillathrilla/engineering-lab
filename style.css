@@ -176,6 +176,8 @@ body[data-mode="simple"] .results { justify-content: center; }
 .fields label { min-width: 0; }
 .fields select { width: 100%; margin-top: 6px; font-weight: 400; }
 #thermal { background: #f1f5fe; padding: 12px; border-radius: 8px; margin-bottom: 0; }
+#thermal dl { padding-top: 10px; }
+#thermal .note { margin-bottom: 0; }
 #warning:not(:empty) { position: sticky; bottom: 10px; padding: 12px; background: #ffede6; }
 @media (max-width: 520px) {
     .switch label { font-size: clamp(10px, 3vw, 14px); }
@@ -234,3 +236,8 @@ button:disabled { color: #687281; cursor: default; opacity: .7; }
 #chargeLab dl { padding-top: 8px; }
 #chargeLab h2 { margin-top: 24px; }
 #strategyResult { color: #08634b; font-weight: 600; margin-bottom: 0; }
+
+#speedHint { margin: 14px 0 0; color: white; font-size: 14px; }
+#longWindow { color: #204fc4; font-weight: 600; }
+#shortWindow { color: #087454; font-weight: 600; }
+#longDetail, #shortDetail { color: #526078; font-size: 14px; font-weight: 400; }

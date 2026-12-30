@@ -170,12 +170,57 @@ test('charging graph includes both endpoints and respects station and vehicle li
 
 test('equal-energy strategies change winner at the break-even overhead', () => {
     const clock = chargingClock(settings);
-    const five = compareStops(clock, 5);
-    const fifteen = compareStops(clock, 15);
+    const five = compareStops(clock, 5, 10, 80);
+    const fifteen = compareStops(clock, 15, 10, 80);
     assert.ok(five.shortTotal < five.longTotal);
     assert.ok(fifteen.shortTotal > fifteen.longTotal);
-    const tie = compareStops(clock, five.breakEven);
+    const tie = compareStops(clock, five.breakEven, 10, 80);
     close(tie.longTotal, tie.shortTotal);
-    const limited = compareStops(chargingClock({ ...settings, chargeKw: 20 }), 5);
+    const limited = compareStops(chargingClock({ ...settings, chargeKw: 20 }), 5, 10, 80);
     close(limited.shortTotal - limited.longTotal, 10);
+});
+
+test('experimental cabin loss interpolates between measured speeds and holds endpoints', () => {
+    const at = mph => calculateRoadLoad(mph * 1.609344, { ...settings, speedHeating: true }).cabin;
+    for (const [mph, loss] of [[5, 47], [15, 47], [30, 72], [37.5, 75], [45, 78], [60, 115], [90, 115]]) {
+        close(at(mph).heatLoss, loss);
+    }
+    const scaled = calculateRoadLoad(100, { ...settings, speedHeating: true, heatLoss: 80 });
+    close(scaled.cabin.heatLoss, 92);
+});
+
+test('higher heating power can still mean less maintenance energy on the same route', () => {
+    const p = { ...settings, speedHeating: true, distanceKm: 100, cabin: 20 };
+    const slow = calculateRoadLoad(50, p).cabin;
+    const fast = calculateRoadLoad(100, p).cabin;
+    assert.ok(fast.climateKw > slow.climateKw);
+    assert.ok(fast.maintenanceKwh < slow.maintenanceKwh);
+    close(fast.startupKwh, slow.startupKwh);
+    close(fast.totalKwh, (115 + 60) * 18 / 2520);
+    const cooler = calculateRoadLoad(100, { ...p, cabin: 17 }).cabin;
+    close(fast.totalKwh - cooler.totalKwh, (115 + 60) * 3 / 2520);
+    const preheated = calculateRoadLoad(100, { ...p, preconditioned: true }).cabin;
+    close(preheated.totalKwh, fast.maintenanceKwh);
+});
+
+test('speed profile is opt-in and does not change cooling or mechanical forces', () => {
+    for (const outside of [2, 21, 28]) {
+        const p = { ...settings, outside };
+        const standard = calculateRoadLoad(50, p);
+        const experimental = calculateRoadLoad(50, { ...p, speedHeating: true });
+        close(standard.cabin.heatLoss, p.heatLoss);
+        close(standard.totalN, experimental.totalN);
+        if (outside >= p.cabin) close(standard.battery, experimental.battery);
+    }
+});
+
+test('both charging strategies follow the selected interval without rounding half percentages', () => {
+    const clock = chargingClock(settings);
+    for (const [start, end] of [[20, 70], [17, 74], [99, 100], [0, 100]]) {
+        const result = compareStops(clock, 5, start, end);
+        close(4 * (result.midpoint - start), 2 * (end - start));
+        close(result.longTotal, 120 * (clock(end) - clock(start)) + 10);
+        close(result.shortTotal, 240 * (clock((start + end) / 2) - clock(start)) + 20);
+    }
+    assert.ok(compareStops(clock, 0, 0, 10).breakEven < 0);
 });

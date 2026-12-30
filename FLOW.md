@@ -1,10 +1,25 @@
-# How the EV simulator works · v0.7.3
+# How the EV simulator works · v0.7.5
 
 Does driving faster get you there sooner once you include charging?
 Try the [800 km example](./README.md):
 set 110 km/h, pin the result, then move to 130 km/h. Watch driving time
 fall and charging time rise. The difference between the two changes is
 the time you save when the number of stops stays the same.
+
+## Cruising speed is not trip-average speed
+
+Imagine 30 km at 60 km/h and 60 km at 120 km/h. Each stretch takes half an
+hour, so driving 90 km at a constant 90 km/h gives the same time. But in still
+air, drag energy is proportional to distance times speed squared:
+
+- Two stretches: `30 × 60² + 60 × 120² = 972,000`
+- Constant speed: `90 × 90² = 729,000`
+
+The shared physical constants cancel in the ratio. The mixed drive takes
+one third more **drag energy**, not one third more total battery energy.
+For a rough estimate, calculate each stretch separately and sum driving times
+and energy. Count cabin warm-up and battery warming only once. Don't sum
+independently simulated charging stops: each leg needs the previous arrival charge.
 
 ## Why the slider feels quick
 
@@ -59,6 +74,29 @@ a separate one-off input, zero by default because pack temperature is unknown.
 Try 100 km at 120 km/h in still air. Pin 15°C and change to 4°C. The model
 adds 14.7 Wh/km with default heating. This is a prediction, not a calibration.
 
+## Cabin power versus energy
+
+The default heat loss is 100 W/K: each degree of temperature difference needs
+100 watts of heat. Divide by the heat pump's coefficient of performance (COP)
+to get electrical power. Multiply by driving hours, then add initial cabin
+conditioning once. Preheating on mains removes only that initial battery draw.
+
+The optional heating profile in [physics.js](./physics.js) interpolates approximate
+points from [Laboe et al., figure 2](https://www.planetprogress.us/wp-content/uploads/TMSS_2025/Original_Submissions/107_Laboe_Kevin_2.pdf#page=8).
+It uses ground speed because the experiment measured overall cabin heat loss,
+including fresh air, not just airflow over the body. The endpoints stay fixed
+outside 15–60 mph. Changing the base from 100 to 80 W/K scales the curve by 0.8.
+Applying this one test configuration to other temperatures is an assumption.
+
+At 2°C outside and 20°C inside over 100 km, the profile predicts 0.52 kW
+for two hours at 50 km/h versus 0.82 kW for one hour at 100 km/h. These are
+heating loads only; faster driving still increases aerodynamic drag.
+
+The [experimental heat pump study](https://journals.sagepub.com/doi/10.1177/1687814019845806)
+reports a COP of 1.9 at −1°C for its own system. Our assumed curve gives 2.34
+there. The equipment and conditions differ, so this is not a Tesla calibration.
+Neither cabin model has been validated against this car.
+
 ## Why charging slows down
 
 [journey.js](./journey.js) interpolates a reference power curve at the midpoint
@@ -72,10 +110,14 @@ as the journey clock. Its graph includes 0% and 100%, while the clock samples
 the middle of each 1% interval. Average station power is purchased energy
 divided by charging hours, not the arithmetic mean of the power readings.
 
-Two 10–80% stops and four 10–45% stops both add 140% of usable capacity.
+The sliders select the long interval. Each short stop starts at the same
+percentage and ends halfway through the interval, without rounding. For
+example, two 20–70% stops and four 20–45% stops both add one pack's capacity.
 The four-stop strategy incurs two extra overheads. Its break-even overhead
 per stop is therefore the difference in active charging minutes divided by two.
-This assumes identical driving time and available stations at every 10% arrival.
+If the shorter stops already take longer to charge, no non-negative overhead
+can make them faster. The comparison assumes identical driving time and
+available stations whenever the pack reaches the selected starting percentage.
 The experiment has its own controls outside the journey form, so moving a
 slider here cannot change a trip, its comparison baseline or the speed sweep.
 

@@ -35,10 +35,13 @@ export function chargingClock(params) {
     };
 }
 
-export function compareStops(clock, overheadMinutes) {
-    const long = 2 * (clock(80) - clock(10)) * 60;
-    const short = 4 * (clock(45) - clock(10)) * 60;
+export function compareStops(clock, overheadMinutes, start, end) {
+    // Keep fractional percentages: rounding an odd-sized window changes the energy.
+    const midpoint = (start + end) / 2;
+    const long = 2 * (clock(end) - clock(start)) * 60;
+    const short = 4 * (clock(midpoint) - clock(start)) * 60;
     return {
+        midpoint,
         long, short, longTotal: long + 2 * overheadMinutes,
         shortTotal: short + 4 * overheadMinutes,
         breakEven: (long - short) / 2

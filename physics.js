@@ -1,15 +1,29 @@
+// Approximate W/K at 15, 30, 45 and 60 mph from Laboe, TMSS 2025, fig. 2.
+// Ground speed, not relative airspeed: the test also includes ventilation.
+const heatLossProfile = [47, 72, 78, 115];
+
+function profileLoss(speedKmh) {
+    const position = Math.max(0, Math.min(3, speedKmh / (15 * 1.609344) - 1));
+    const i = Math.min(2, Math.floor(position));
+    return heatLossProfile[i] + (position - i) * (heatLossProfile[i + 1] - heatLossProfile[i]);
+}
+
 // Illustrative steady-state cabin model, not a measured Tesla heat pump map.
 export function cabinLoad(p) {
     const delta = p.cabin - p.outside;
     const heating = delta > 0;
     const pumpCop = Math.max(1, Math.min(4, p.copAtZero + 0.06 * p.outside));
     const cop = heating ? (p.heatPump ? pumpCop : 1) : p.coolingCop;
-    const thermalKw = Math.abs(delta) * p.heatLoss / 1000;
+    // Scale the experimental curve relative to the original 100 W/K assumption.
+    const heatLoss = heating && p.speedHeating ? profileLoss(p.speedKmh) * p.heatLoss / 100 : p.heatLoss;
+    const thermalKw = Math.abs(delta) * heatLoss / 1000;
     const climateKw = thermalKw / cop;
     const startupKwh = p.preconditioned ? 0 : Math.abs(delta) * p.thermalMass / 1000 / cop;
-    const thermalKwh = (climateKw * p.driveHours + startupKwh) * cop;
+    const maintenanceKwh = climateKw * p.driveHours;
+    const totalKwh = maintenanceKwh + startupKwh;
+    const thermalKwh = totalKwh * cop;
     const savedKwh = heating ? thermalKwh * (1 - 1 / pumpCop) : 0;
-    return { climateKw, startupKwh, cop, savedKwh, heating, heatPump: p.heatPump };
+    return { climateKw, startupKwh, maintenanceKwh, totalKwh, heatLoss, cop, savedKwh, heating, heatPump: p.heatPump };
 }
 
 // Positive wind opposes travel. A faster tailwind assists, but we don't model regeneration.
@@ -34,7 +48,7 @@ export function calculateRoadLoad(speedKmh, params) {
     const airEnergy = wheels - rollEnergy;
     const loss = wheels / (efficiency / 100) - wheels;
     const auxiliary = aux * 1000 / speedKmh;
-    const cabin = cabinLoad({ ...params, driveHours: distanceKm / speedKmh });
+    const cabin = cabinLoad({ ...params, speedKmh, driveHours: distanceKm / speedKmh });
     const climate = cabin.climateKw * 1000 / speedKmh;
     const startup = cabin.startupKwh * 1000 / distanceKm;
 

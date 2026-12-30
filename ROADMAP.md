@@ -49,6 +49,16 @@ What does driving faster cost?
 - [x] Investigate LG evidence. Keep the capped proxy until the replacement pack and a matching curve can be verified.
 - [ ] Review mode assignments by practical impact, how often a driver changes each setting and how easily it can be estimated.
 
+## v0.7.4 — Cabin heating
+
+- [x] Review heat loss and heat pump evidence. Separate departure and driving energy and offer an experimental speed profile.
+- [ ] Validate against matched measurements from the actual car before changing defaults.
+
+## v0.7.5 — Interactive charging strategies
+
+- [x] Link both equal-energy stop strategies to the graph sliders. Show the two windows, energy per stop, active charging and total times.
+- [x] Distinguish steady cruising speed from trip-average speed.
+
 ## v0.8 — Interactive engineering diagrams
 
 Can the illustration explain what changes the results?
@@ -60,6 +70,8 @@ Can the illustration explain what changes the results?
 - [ ] Keep diagrams usable by keyboard and provide a static alternative for reduced motion.
 
 ## Vehicle and trip presets — version to decide
+
+- [ ] Optional mixed route: enter distance and cruising speed per stretch (city, rural, motorway). Sum energy and time, carry battery charge and charger positions across stretches, and count start-up only once. Keep the single-speed slider as the default.
 
 How do different cars perform on the same journey?
 

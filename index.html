@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EV Energy Simulator · Engineering Lab</title>
-    <link rel="stylesheet" href="style.css?v=0.7.3-2">
-    <script type="module" src="script.js?v=0.7.3-2"></script>
+    <link rel="stylesheet" href="style.css?v=0.7.5">
+    <script type="module" src="script.js?v=0.7.5"></script>
 </head>
 <body data-mode="simple">
     <header>
         <strong><span class="mark" aria-hidden="true">///</span> Engineering Lab</strong>
-        <small>Experiment 01 &nbsp; / &nbsp; v0.7.3</small>
+        <small>Experiment 01 &nbsp; / &nbsp; v0.7.5</small>
     </header>
     <main>
         <h1>EV energy simulator</h1>
@@ -39,8 +39,8 @@
             </div>
         </aside>
         <div class="instrument">
-            <section class="controls" aria-label="Vehicle speed">
-                <label for="speed">Vehicle speed</label>
+            <section class="controls" aria-label="Cruising speed">
+                <label for="speed">Constant cruising speed</label>
                 <div class="reading"><output id="speedValue" for="speed"></output> km/h</div>
                 <span id="metresPerSecond"></span>
                 <svg viewBox="0 0 480 158" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
@@ -63,8 +63,9 @@
                     </g>
                     <use href="#wheel" x="238"/>
                 </svg>
-                <input id="speed" type="range" min="1" max="200" step="1" value="100" aria-label="Vehicle speed in kilometres per hour">
+                <input id="speed" type="range" min="1" max="200" step="1" value="100" aria-label="Constant cruising speed in kilometres per hour" aria-describedby="speedHint">
                 <div class="scale" aria-hidden="true"><span>1</span><span>50</span><span>100</span><span>150</span><span>200</span></div>
+                <p id="speedHint">Use the speed you hold on one stretch of road, not your trip average. The model assumes this speed for the entire driving distance.</p>
             </section>
 
             <section class="results" aria-labelledby="energyLabel">
@@ -131,15 +132,25 @@
                 <div class="checks detail">
                     <label><input type="checkbox" name="heatPump" checked> Heat pump heating</label>
                     <label><input type="checkbox" name="preconditioned"> Cabin preconditioned on mains</label>
+                    <label><input type="checkbox" name="speedHeating" aria-describedby="heatHint"> Speed-dependent heating (experimental)</label>
                 </div>
+                <p class="note detail" id="heatHint">Try 50 and 100 km/h on a cold day. Faster driving can increase heating power but shorten heating time. The optional profile uses another vehicle test, not Model 3 measurements.</p>
                 <p class="note detail" id="environment"></p>
-                <p id="thermal" class="note detail"></p>
+                <div id="thermal" class="detail">
+                    <h2>Cabin energy from the battery</h2>
+                    <dl class="losses">
+                        <div><dt>At departure</dt><dd id="cabinStart"></dd></div>
+                        <div><dt>While driving</dt><dd id="cabinDrive"></dd></div>
+                        <div><dt>Trip total before margins</dt><dd id="cabinTotal"></dd></div>
+                    </dl>
+                    <p class="note" id="thermalInfo"></p>
+                </div>
             </section>
             <details class="settings expert">
                 <summary>Thermal model, wind &amp; planning margins</summary>
                 <div class="fields">
                     <label>Wind (+ head / − tail), km/h<input type="number" name="wind" value="0" min="-100" max="100" step="any" required></label>
-                    <label>Cabin heat loss (W/K)<input type="number" name="heatLoss" value="100" min="0" max="500" step="any" required></label>
+                    <label>Base cabin heat loss (W/K)<input type="number" name="heatLoss" value="100" min="0" max="500" step="any" required></label>
                     <label>Cabin heat capacity (Wh/K)<input type="number" name="thermalMass" value="60" min="0" max="500" step="any" required></label>
                     <label>Heating COP at 0°C<input type="number" name="copAtZero" value="2.4" min="1" max="4" step="any" required></label>
                     <label>Tyre sensitivity (% per °C)<input name="tyreSensitivity" type="number" min="0" max="3" step="any" value="0.6" required></label>
@@ -253,7 +264,7 @@
 
         <details class="analysis detail" id="chargeLab">
             <summary>Charging experiment · Why does charging slow down?</summary>
-            <p class="note">Compare equal top-ups near empty and near full. These controls affect only this experiment, not your journey.</p>
+            <p class="note">Choose one long top-up. The graph and both stop strategies update together, without changing your journey.</p>
             <div class="fields">
                 <label for="chargeFrom">Start at <output id="fromValue" for="chargeFrom"></output>
                     <input type="range" id="chargeFrom" min="0" max="99" value="10">
@@ -270,22 +281,22 @@
                     </select>
                 </label>
             </div>
-            <svg id="chargeChart" role="img" aria-label="DC charging power by battery percentage" aria-describedby="curveInfo"></svg>
+            <svg id="chargeChart" role="img" aria-label="DC charging power by battery percentage" aria-describedby="curveInfo longWindow shortWindow"></svg>
             <p class="note" id="curveInfo"></p>
             <dl class="losses" aria-live="polite">
-                <div><dt>Added to battery</dt><dd id="addedEnergy"></dd></div>
-                <div><dt>Charging time</dt><dd id="chargeMinutes"></dd></div>
+                <div><dt>One long stop · energy</dt><dd id="addedEnergy"></dd></div>
+                <div><dt>One long stop · charging time</dt><dd id="chargeMinutes"></dd></div>
                 <div><dt>Average station power</dt><dd id="averagePower"></dd></div>
             </dl>
-            <p class="note">Blue shows power delivered before charging losses. The shaded interval is your top-up. The dashed line marks the station limit. This is a capped 82 kWh reference curve, not a measured LG curve.</p>
+            <p class="note">The upper blue bar marks a long stop, the lower green bar a short one. The curve shows power before charging losses. The dashed line marks the station limit. This is a capped 82 kWh reference curve, not a measured LG curve.</p>
             <h2>Two long stops or four short ones?</h2>
             <p class="note" id="strategyInfo"></p>
             <label for="labDelay">Overhead per stop <output id="delayValue" for="labDelay"></output>
                 <input type="range" id="labDelay" min="0" max="30" value="5">
             </label>
             <dl class="losses">
-                <div><dt>2 stops · 10–80%</dt><dd id="longStops"></dd></div>
-                <div><dt>4 stops · 10–45%</dt><dd id="shortStops"></dd></div>
+                <div><dt id="longWindow"></dt><dd id="longStops"></dd><dd id="longDetail"></dd></div>
+                <div><dt id="shortWindow"></dt><dd id="shortStops"></dd><dd id="shortDetail"></dd></div>
             </dl>
             <p id="strategyResult" role="status"></p>
         </details>
@@ -336,6 +347,7 @@
                 <li>Seasonal presets set outside temperature only, not forecasts. Wind is a route average, not gust speed. At fixed pressure, <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/equation-of-state/">air density</a> = density at 15°C × 288.15 ÷ (273.15 + outside °C).</li>
                 <li>Crr = reference Crr × (1 + sensitivity × (15 − temperature) ÷ 100). The <a href="https://downloads.regulations.gov/NHTSA-2008-0121-0035/attachment_1.pdf#page=96">0.6% per °C estimate</a> describes 10–40°C, not a specific Tesla tyre. We extrapolate to 0°C and hold the factor constant outside 0–40°C. Set sensitivity to zero to disable. Wet roads and snow are not modelled.</li>
                 <li>Cabin power (W) = heat loss (W/K) × absolute temperature difference ÷ COP. COP is heat moved per unit of electricity. Heating COP = COP at 0°C + 0.06 × outside °C, limited to 1–4, or 1 for resistive heating. Cooling uses its own COP.</li>
+                <li>Optional heating profile: approximate values from <a href="https://www.planetprogress.us/wp-content/uploads/TMSS_2025/Original_Submissions/107_Laboe_Kevin_2.pdf#page=8">TMSS 2025, figure 2</a> are 47, 72, 78 and 115 W/K at 15, 30, 45 and 60 mph. We interpolate between speeds, hold the endpoints outside that range and scale by base heat loss ÷ 100. This uses ground speed and does not change cooling or initial warm-up.</li>
                 <li>Initial cabin energy (Wh) = cabin heat capacity × temperature difference magnitude ÷ COP. Counted on the first leg only, or excluded if supplied by mains. No sunlight, humidity, thermal transients or climate use during stops.</li>
                 <li>General electrics include audio, electronics and intermittent defogging. Battery Wh/km = wheel energy ÷ drivetrain efficiency fraction + (general + cabin watts) ÷ km/h + (initial cabin Wh + battery warming Wh) ÷ trip km.</li>
                 <li>Planning margins scale battery demand, including initial conditioning, not forces or charging rates. They are illustrative sensitivities, not measured confidence intervals. All views share settings and the same model.</li>

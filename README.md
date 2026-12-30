@@ -4,7 +4,7 @@ A personal collection of interactive experiments in physics and software enginee
 Each experiment starts with a question, makes its assumptions visible and lets you
 change the inputs to see what happens.
 
-## Experiment 01 · EV energy simulator (v0.7.3)
+## Experiment 01 · EV energy simulator (v0.7.5)
 
 **Does driving faster save time once you include charging?**
 
@@ -34,7 +34,15 @@ controls without changing the model.
 In Detailed, open **Charging experiment** below the prices. Compare 10–30%
 with 70–90%: both add 14.4 kWh to the default pack but take about 4.5 and
 20 minutes. Try switching the station to 50 kW. The experiment does not edit
-the journey or the pinned baseline.
+the journey or the pinned baseline. The selected interval also sets the two
+long stops. Four short stops each cover half that interval for equal energy.
+
+For mixed routes, [why cruising speed differs from trip average](./FLOW.md#cruising-speed-is-not-trip-average-speed)
+explains how to estimate separate stretches and what the slider cannot capture.
+
+In Detailed, enable **Speed-dependent heating** to compare cabin power and
+trip energy at 50 and 100 km/h. This optional experiment uses a published
+vehicle test, not a Tesla calibration. See [the assumptions](./FLOW.md#cabin-power-versus-energy).
 
 ## Run locally
 
