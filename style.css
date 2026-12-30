@@ -73,12 +73,15 @@ li { margin-bottom: 8px; }
     border-radius: 16px;
     margin-bottom: 20px;
 }
-form, .losses {
+.fields, .losses {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
     gap: 16px;
 }
-form { margin-top: 20px; }
+.fields { margin-top: 20px; }
+#elapsed { color: #204fc4; }
+#fastest { color: #087454; font-weight: 600; margin-bottom: 0; }
+.losses dd { white-space: normal; overflow-wrap: anywhere; }
 form label, .losses { font-size: 14px; }
 input[type=number], button {
     display: block;

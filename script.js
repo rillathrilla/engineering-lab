@@ -1,30 +1,14 @@
+import { calculateRoadLoad } from "./physics.js";
+import { calculateJourney } from "./journey.js";
+
 const byId = id => document.getElementById(id);
 const speedSlider = byId('speed');
 const form = byId('parameters');
 const chart = byId('chart');
 
-// All energy terms are in Wh/km. Only propulsion passes through the drivetrain.
-function calculateRoadLoad(speedKmh, params) {
-    const { density, cd, area, mass, gravity, crr, efficiency, aux } = params;
-    const speedMps = speedKmh / 3.6;
-    const dragN = 0.5 * density * cd * area * speedMps ** 2;
-    const rollingN = crr * mass * gravity;
-    const totalN = dragN + rollingN;
-    const powerKw = totalN * speedMps / 1000;
-
-    // Work over 1000 metres, converted from joules to Wh.
-    const airEnergy = dragN * 1000 / 3600;
-    const rollEnergy = rollingN * 1000 / 3600;
-    const wheels = airEnergy + rollEnergy;
-    const loss = wheels / (efficiency / 100) - wheels;
-    const auxiliary = aux * 1000 / speedKmh;
-    const battery = wheels + loss + auxiliary;
-    return { speedKmh, speedMps, dragN, rollingN, totalN, powerKw,
-        airEnergy, rollEnergy, wheels, loss, auxiliary, battery };
-}
-
 let sweep = [];
 let best;
+let fastest;
 
 function recalculate() {
     const invalid = form.querySelector('input:invalid');
@@ -39,8 +23,11 @@ function recalculate() {
     }
 
     // One sample for every selectable speed; compare before rounding.
-    sweep = Array.from({ length: Number(speedSlider.max) },
-        (_, index) => calculateRoadLoad(index + 1, params));
+    sweep = Array.from({ length: Number(speedSlider.max) }, (_, index) => {
+        const load = calculateRoadLoad(index + 1, params);
+        return { ...load, trip: calculateJourney(load, params) };
+    });
+    fastest = sweep.reduce((a, b) => a.trip.totalHours <= b.trip.totalHours ? a : b);
     best = sweep.reduce((a, b) => a.battery <= b.battery ? a : b);
     byId('optimum').textContent = sweep.every(point => point.battery === best.battery)
         ? `All speeds: ${best.battery.toFixed(1)} Wh/km`
@@ -48,8 +35,27 @@ function recalculate() {
     updateSpeed();
 }
 
+function duration(hours) {
+    const minutes = Math.round(hours * 60);
+    if (hours > 0 && minutes === 0) return '<1 min';
+    return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+function showJourney({ speedKmh, trip }) {
+    byId('journeyHeading').textContent = `Journey at ${speedKmh} km/h`;
+    byId('driving').textContent = duration(trip.drivingHours);
+    byId('charging').textContent = duration(trip.chargingHours);
+    byId('elapsed').textContent = duration(trip.totalHours);
+    byId('required').textContent = `${trip.requiredKwh.toFixed(1)} kWh`;
+    byId('added').textContent = `${trip.chargeKwh.toFixed(1)} kWh`;
+    const gap = trip.totalHours - fastest.trip.totalHours;
+    byId('fastest').textContent = `Fastest modelled trip: ${duration(fastest.trip.totalHours)} at ${fastest.speedKmh} km/h. `
+        + (gap === 0 ? 'Selected speed is optimal.' : `Time saved: ${duration(gap)}.`);
+}
+
 function updateSpeed() {
     const load = sweep[speedSlider.valueAsNumber - 1];
+    showJourney(load);
     byId('speedValue').textContent = load.speedKmh;
     byId('metresPerSecond').textContent = `${load.speedMps.toFixed(2)} m/s`;
     byId('energy').textContent = load.battery.toFixed(1);
