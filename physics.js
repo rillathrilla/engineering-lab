@@ -1,9 +1,9 @@
 // All energy terms are in Wh/km. Only propulsion passes through the drivetrain.
 export function calculateRoadLoad(speedKmh, params) {
-    const { density, cd, area, mass, gravity, crr, efficiency, aux } = params;
+    const { density, cd, area, mass, payload, gravity, crr, efficiency, aux } = params;
     const speedMps = speedKmh / 3.6;
     const dragN = 0.5 * density * cd * area * speedMps ** 2;
-    const rollingN = crr * mass * gravity;
+    const rollingN = crr * (mass + payload) * gravity;
     const totalN = dragN + rollingN;
     const powerKw = totalN * speedMps / 1000;
 

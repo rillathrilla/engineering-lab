@@ -1,5 +1,5 @@
 import { calculateRoadLoad } from "./physics.js";
-import { calculateJourney } from "./journey.js";
+import { calculateJourney, chargingClock } from "./journey.js";
 
 const byId = id => document.getElementById(id);
 const speedSlider = byId('speed');
@@ -9,8 +9,23 @@ const chart = byId('chart');
 let sweep = [];
 let best;
 let fastest;
+let limit;
+const packs = {
+    panasonic: { name: 'Panasonic E3LD', capacity: 76, peak: 250 },
+    lg: { name: 'LG E5D/E5CD', capacity: 72, peak: 210 }
+};
 
-function recalculate() {
+function recalculate(event) {
+    const fields = form.elements;
+    if (event?.target === byId('pack')) {
+        const pack = packs[byId('pack').value];
+        if (pack) {
+            fields.capacityKwh.value = pack.capacity;
+            fields.peakKw.value = pack.peak;
+        }
+    } else if (['capacityKwh', 'peakKw'].includes(event?.target.name)) {
+        byId('pack').value = 'custom';
+    }
     const invalid = form.querySelector('input:invalid');
     byId('warning').textContent = invalid
         ? `Check ${invalid.labels[0].textContent}: enter ${invalid.min} to ${invalid.max}. Using the last valid settings.`
@@ -22,12 +37,16 @@ function recalculate() {
         params[input.name] = input.valueAsNumber;
     }
 
+    byId('profile').textContent = '2021 Model 3 LR AWD · ' + (packs[byId('pack').value]?.name ?? 'Custom battery');
+    const clock = chargingClock(params);
+    limit = params.speedCap;
     // One sample for every selectable speed; compare before rounding.
     sweep = Array.from({ length: Number(speedSlider.max) }, (_, index) => {
         const load = calculateRoadLoad(index + 1, params);
-        return { ...load, trip: calculateJourney(load, params) };
+        return { ...load, trip: calculateJourney(load, params, clock) };
     });
-    fastest = sweep.reduce((a, b) => a.trip.totalHours <= b.trip.totalHours ? a : b);
+    fastest = sweep.slice(0, limit).filter(point => point.trip)
+        .reduce((a, b) => !a || b.trip.totalHours < a.trip.totalHours ? b : a, null);
     best = sweep.reduce((a, b) => a.battery <= b.battery ? a : b);
     byId('optimum').textContent = sweep.every(point => point.battery === best.battery)
         ? `All speeds: ${best.battery.toFixed(1)} Wh/km`
@@ -43,14 +62,35 @@ function duration(hours) {
 
 function showJourney({ speedKmh, trip }) {
     byId('journeyHeading').textContent = `Journey at ${speedKmh} km/h`;
+    const comparison = fastest
+        ? `Fastest up to ${limit} km/h: ${duration(fastest.trip.totalHours)} at ${fastest.speedKmh} km/h.`
+        : 'No speed within the cap can bridge the charger gaps with this reserve.';
+    byId('fastest').textContent = comparison;
+    byId('itinerary').hidden = !trip?.stops.length;
+    byId('stops').replaceChildren();
+    if (!trip) {
+        for (const id of ['driving', 'charging', 'overhead', 'elapsed']) byId(id).textContent = '—';
+        byId('tripInfo').textContent = 'Out of reach at this speed. Reduce charger spacing or adjust the reserve.';
+        return;
+    }
     byId('driving').textContent = duration(trip.drivingHours);
     byId('charging').textContent = duration(trip.chargingHours);
+    byId('overhead').textContent = duration(trip.overheadHours);
     byId('elapsed').textContent = duration(trip.totalHours);
-    byId('required').textContent = `${trip.requiredKwh.toFixed(1)} kWh`;
-    byId('added').textContent = `${trip.chargeKwh.toFixed(1)} kWh`;
-    const gap = trip.totalHours - fastest.trip.totalHours;
-    byId('fastest').textContent = `Fastest modelled trip: ${duration(fastest.trip.totalHours)} at ${fastest.speedKmh} km/h. `
-        + (gap === 0 ? 'Selected speed is optimal.' : `Time saved: ${duration(gap)}.`);
+    if (speedKmh > limit) {
+        byId('fastest').textContent += ' Selected speed exceeds the comparison cap.';
+    } else if (fastest) {
+        const gap = trip.totalHours - fastest.trip.totalHours;
+        byId('fastest').textContent += gap === 0 ? ' Selected speed is fastest.' : ` Potential saving: ${duration(gap)}.`;
+    }
+    byId('tripInfo').textContent = `Trip: ${trip.requiredKwh.toFixed(1)} kWh · Added to battery: ${trip.chargeKwh.toFixed(1)} kWh · Arrival: ${trip.arrivalPct.toFixed(1)}%`
+        + (trip.stops.length ? '' : ' · No charging needed');
+    byId('stopCount').textContent = `Charging stops (${trip.stops.length}) · View itinerary`;
+    for (const stop of trip.stops) {
+        const row = document.createElement('li');
+        row.textContent = `Km ${stop.km} · ${stop.arrival.toFixed(1)}% → ${stop.departure.toFixed(1)}% · +${stop.energy.toFixed(1)} kWh · ${duration(stop.hours)} charging`;
+        byId('stops').append(row);
+    }
 }
 
 function updateSpeed() {
