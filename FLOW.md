@@ -1,4 +1,4 @@
-# How the EV simulator works · v0.7.1
+# How the EV simulator works · v0.7.2
 
 Does driving faster get you there sooner once you include charging?
 Try the [800 km example](./README.md):
@@ -39,7 +39,7 @@ a different row. Changing the weather changes the numbers in the table.
    for an hour adds 1 kWh over 100 km, or 10 Wh/km. Drag hasn't changed.
 4. **Drive the journey on paper.** For each speed, `calculateJourney` checks
    whether the car can reach the next charging opportunity with the requested
-   reserve. It counts cabin start-up energy only once. Extra heating can mean
+   reserve. It counts cabin start-up and optional battery warming only once. Extra heating can mean
    a longer charge or even another stop. If a leg is impossible even with a
    full battery, that speed cannot win the fastest-journey comparison.
 5. **Choose and display results.** Back in [script.js](./script.js), the
@@ -47,6 +47,25 @@ a different row. Changing the weather changes the numbers in the table.
    chosen only among speeds up to the configured cap. Neither replaces your
    selected speed. At 100 km/h, `updateSpeed` reads row 99 because JavaScript
    counts from zero, updates the figures and redraws the graph.
+
+## Why cold weather changes the result
+
+At 15°C the entered air density and rolling coefficient apply directly.
+Colder air increases drag at fixed pressure. Tyre resistance uses an editable
+0.6% per degree estimate, extrapolated below 10°C and bounded at 0 and 40°C.
+Cabin heating adds a continuous load and a start-up cost. Battery warming is
+a separate one-off input, zero by default because pack temperature is unknown.
+
+Try 100 km at 120 km/h in still air. Pin 15°C and change to 4°C. The model
+adds 14.7 Wh/km with default heating. This is a prediction, not a calibration.
+
+## Why charging slows down
+
+[journey.js](./journey.js) interpolates a reference power curve at the midpoint
+of each 1% interval. It applies vehicle and station limits and charging losses.
+At the default 72 kWh capacity, 10–30% and 70–90% both add 14.4 kWh, but
+take about 4.5 and 20 minutes respectively, excluding stop overhead. The
+curve is a proxy, not a measurement of the replacement pack.
 
 ## Two different comparisons
 

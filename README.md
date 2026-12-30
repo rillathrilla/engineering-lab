@@ -4,25 +4,25 @@ A personal collection of interactive experiments in physics and software enginee
 Each experiment starts with a question, makes its assumptions visible and lets you
 change the inputs to see what happens.
 
-## Experiment 01 · EV energy simulator (v0.7.1)
+## Experiment 01 · EV energy simulator (v0.7.2)
 
 **Does driving faster save time once you include charging?**
 
 With the default 800 km trip, increasing cruising speed from 110 to 130 km/h saves
-about 67 minutes on the road but adds 22 minutes of charging. Both trips require
-two stops. The net saving is about **45 minutes**, at the cost of roughly **28 kWh**
+about 67 minutes on the road but adds 23 minutes of charging. Both trips require
+two stops. The net saving is about **44 minutes**, at the cost of roughly **28 kWh**
 of additional battery energy.
 
 At the illustrative home and public prices (€0.25 and €0.50 per kWh), that
-raises trip cost from **€49.74 to €64.28**, or €19.24 per hour saved using
+raises trip cost from **€51.14 to €65.95**, or €20.05 per hour saved using
 unrounded journey times. Change the prices to match your own trips.
 Choose where you charged before leaving under **What does this trip cost?**
 The example assumes a home start. Stops during the trip always use public DC.
 
 | Cruise speed | Battery use | Driving | Charging | Stop overhead | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 110 km/h | 156.4 Wh/km | 7 h 16 min | 35 min | 10 min | 8 h 01 min |
-| 130 km/h | 190.9 Wh/km | 6 h 09 min | 57 min | 10 min | 7 h 16 min |
+| 110 km/h | 159.7 Wh/km | 7 h 16 min | 36 min | 10 min | 8 h 02 min |
+| 130 km/h | 194.9 Wh/km | 6 h 09 min | 59 min | 10 min | 7 h 18 min |
 
 These are model outputs, not road measurements. To reproduce them, reset the
 simulation, set 110 km/h, select **Pin baseline**, then move to 130 km/h.

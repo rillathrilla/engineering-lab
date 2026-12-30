@@ -14,7 +14,13 @@ export function cabinLoad(p) {
 
 // Positive wind opposes travel. A faster tailwind assists, but we don't model regeneration.
 export function calculateRoadLoad(speedKmh, params) {
-    const { density, cd, area, mass, payload, gravity, crr, efficiency, aux, wind, distanceKm } = params;
+    const { cd, area, mass, payload, gravity, efficiency, aux, wind, distanceKm,
+        outside, tyreSensitivity = 0.6, packHeatKwh = 0 } = params;
+    // Both editable reference values describe 15°C. Pressure is held constant.
+    const density = params.density * 288.15 / (273.15 + outside);
+    // Approximate road sensitivity; extrapolation below 10°C stops at freezing.
+    const tyreTemperature = Math.max(0, Math.min(40, outside));
+    const crr = params.crr * (1 + (15 - tyreTemperature) * tyreSensitivity / 100);
     const speedMps = speedKmh / 3.6;
     const relativeMps = (speedKmh + wind) / 3.6;
     const dragN = 0.5 * density * cd * area * relativeMps * Math.abs(relativeMps);
@@ -32,15 +38,16 @@ export function calculateRoadLoad(speedKmh, params) {
     const climate = cabin.climateKw * 1000 / speedKmh;
     const startup = cabin.startupKwh * 1000 / distanceKm;
 
+    const packHeat = packHeatKwh * 1000 / distanceKm;
     const steady = wheels + loss + auxiliary + climate;
-    const expected = steady + startup;
+    const expected = steady + startup + packHeat;
     const factors = { optimistic: 1 - params.discount / 100, expected: 1, conservative: 1 + params.margin / 100 };
     const factor = factors[params.scenario];
     const battery = expected * factor;
-    return { speedKmh, speedMps, dragN, rollingN, totalN, powerKw, cabin,
+    return { speedKmh, speedMps, dragN, rollingN, totalN, powerKw, cabin, density, crr, packHeat,
         airEnergy, rollEnergy, wheels, loss, auxiliary, climate, startup,
         expected, factors, battery, adjustment: battery - expected,
-        steadyWhKm: steady * factor, initialKwh: cabin.startupKwh * factor };
+        steadyWhKm: steady * factor, initialKwh: (cabin.startupKwh + packHeatKwh) * factor };
 }
 
 // Compare equal distances at the same ground speed, independent of trip wind.

@@ -1,4 +1,4 @@
-import { calculateRoadLoad, windComparison } from "./physics.js";
+import { calculateRoadLoad, windComparison } from "./physics.js?v=0.7.2";
 import { calculateJourney, chargingClock } from "./journey.js";
 import { drawChart, speedAtPosition } from "./chart.js?v=0.7.1";
 import { createComparison } from "./comparison.js?v=0.7.1";
@@ -237,6 +237,7 @@ function updateSpeed() {
     for (const [name, factor] of Object.entries(load.factors)) {
         byId(name).textContent = (load.expected * factor).toFixed(1);
     }
+    byId("environment").textContent = `Air density: ${load.density.toFixed(3)} kg/m³ · Rolling coefficient: ${load.crr.toFixed(5)} · Battery warming: ${settings.packHeatKwh} kWh at departure.`;
     const { climateKw, startupKwh, cop, savedKwh, heating, heatPump } = load.cabin;
     byId('thermal').textContent = `Cabin: ${climateKw.toFixed(2)} kW while driving · ${startupKwh.toFixed(2)} kWh at start. `
         + (climateKw === 0 ? 'No temperature difference.'
@@ -250,7 +251,7 @@ function updateSpeed() {
     byId('total').textContent = `${load.totalN.toFixed(1)} N`;
     byId('power').textContent = `${load.powerKw.toFixed(2)} kW`;
     byId('breakdown').textContent = `Energy breakdown at ${load.speedKmh} km/h`;
-    for (const id of ['wheels', 'airEnergy', 'rollEnergy', 'loss', 'auxiliary', 'climate', 'startup', 'adjustment']) {
+    for (const id of ['wheels', 'airEnergy', 'rollEnergy', 'loss', 'auxiliary', 'climate', 'startup', 'packHeat', 'adjustment']) {
         byId(id).textContent = `${load[id].toFixed(1)} Wh/km`;
     }
     renderChart();

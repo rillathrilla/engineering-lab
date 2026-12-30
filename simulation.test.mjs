@@ -129,3 +129,33 @@ test('public starting charge changes costs, not the need for a stop', () => {
     close(calculateCost(trip, { ...tariffs, publicPrice: 1 }).total, 19 / 0.9 * 0.25);
     close(calculateCost({ ...trip, chargeKwh: 9.5 }, publicOnly).total, 10);
 });
+
+test('15°C reference, cold air and bounded tyre correction', () => {
+    const at = outside => calculateRoadLoad(120, { ...settings, outside });
+    const ref = at(15);
+    close(ref.density, settings.density);
+    close(ref.crr, settings.crr);
+    close(at(4).dragN / ref.dragN, 288.15 / 277.15);
+    close(at(4).rollingN / ref.rollingN, 1.066);
+    close(at(-20).crr, at(0).crr);
+    close(at(50).crr, at(40).crr);
+    close(calculateRoadLoad(120, { ...settings, tyreSensitivity: 0 }).crr, settings.crr);
+});
+
+test('one-off pack warming is separate from cabin preconditioning and steady driving', () => {
+    for (const distanceKm of [100, 800]) {
+        const p = { ...settings, distanceKm, preconditioned: true };
+        const base = calculateRoadLoad(120, p);
+        const warmed = calculateRoadLoad(120, { ...p, packHeatKwh: 1 });
+        close(warmed.initialKwh, 1);
+        close(warmed.steadyWhKm, base.steadyWhKm);
+        close(calculateJourney(warmed, p).requiredKwh - calculateJourney(base, p).requiredKwh, 1);
+    }
+});
+
+test('charging slows at high state of charge unless the station limits both intervals', () => {
+    const clock = chargingClock(settings);
+    assert.ok(clock(90) - clock(70) > clock(30) - clock(10));
+    const slow = chargingClock({ ...settings, chargeKw: 20 });
+    close(slow(90) - slow(70), slow(30) - slow(10));
+});

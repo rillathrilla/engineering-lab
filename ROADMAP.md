@@ -37,6 +37,11 @@ What does driving faster cost?
 - [x] Choose home AC or public DC for starting energy, distinguish en-route spending and explain charging efficiency.
 - [x] Clarify that temperature presets change cabin conditioning, not all seasonal effects.
 
+## v0.7.2 — Environmental physics
+
+- [x] Adjust air density and tyre resistance with temperature. Show effective values and allow one-off battery warming.
+- [x] Test high-charge taper and station power limits.
+
 ## v0.8 — Interactive engineering diagrams
 
 Can the illustration explain what changes the results?
@@ -61,7 +66,7 @@ How well does the model predict a trip it hasn't seen?
 
 - [ ] Add private, browser-local trip entry and history with export. Record distance, driving time, measured Wh/km, weather, cabin settings, model version and inputs at prediction time.
 - [ ] Keep measurements separate from estimates. Compare matched trips, check seasonal bias and validate adjustments on separate trips.
-- [ ] Compare matched winter and summer drives before extending the temperature model to air density, battery heating and tyre or road conditions.
+- [ ] Compare matched winter and summer drives to validate temperature effects and investigate battery heating and road conditions.
 - [ ] Confirm the replacement battery variant and investigate an LG-specific charging curve. Document remaining uncertainty.
 
 ## v1.0 — Public release
