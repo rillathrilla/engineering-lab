@@ -11,11 +11,15 @@ Check items when implemented. Unchecked ideas are candidates, not commitments.
 - [x] v0.5 — Three views, weather and wind presets, cabin conditioning, planning margins and [model tests](./simulation.test.mjs).
 - [x] Explain why audio, infotainment and intermittent defogging share an auxiliary load.
 
-## Explore next
+## v0.6 — Exploration and comparison
 
-- [ ] Show the impact of the last edit beside the controls: signed Wh/km, trip kWh and percentage versus a clearly named baseline. Start with the heat pump. Keep the comparison visible without relying on colour.
-- [ ] Demonstrate why equal headwinds and tailwinds don't cancel. Compare two equal-distance legs at the same ground speed with a still-air round trip. Show drag and energy for each leg.
-- [ ] Pin a baseline and compare two vehicles or scenarios with the same route and weather.
+- [x] Keep consumption, trip energy, time and stops visible while editing. Show signed changes and support one-step undo.
+- [x] Pin a vehicle or scenario and overlay its consumption curve and selected speed on the same axes.
+- [x] Compare drag and wheel energy on equal headwind and tailwind legs against a still-air round trip.
+
+## Visual design
+
+- [ ] Refine typography, spacing, icons and vehicle imagery while keeping comparisons legible on small screens.
 
 ## Real driving and validation
 

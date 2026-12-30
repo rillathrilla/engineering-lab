@@ -10,7 +10,7 @@
 <body data-mode="detailed">
     <header>
         <strong><span class="mark" aria-hidden="true">///</span> Engineering Lab</strong>
-        <small>Experiment 01 &nbsp; / &nbsp; v0.5</small>
+        <small>Experiment 01 &nbsp; / &nbsp; v0.6</small>
     </header>
     <main>
         <h1>EV energy simulator</h1>
@@ -22,6 +22,21 @@
             <button type="button" data-view="realistic">Realistic</button>
         </div>
         <p id="modeHint" class="note"></p>
+        <aside class="impact" aria-label="Live comparison">
+            <div class="compareHead">
+                <strong id="reference">Live results</strong>
+                <div>
+                    <button id="undo" type="button" disabled>Undo</button>
+                    <button id="pin" type="button">Pin baseline</button>
+                </div>
+            </div>
+            <div class="metrics" aria-live="polite" aria-atomic="true">
+                <div><b id="rateNow"></b><span id="rateDelta"></span></div>
+                <div><b id="tripNow"></b><span id="tripDelta"></span></div>
+                <div><b id="timeNow"></b><span id="timeDelta"></span></div>
+                <div><b id="stopsNow"></b><span id="stopsDelta"></span></div>
+            </div>
+        </aside>
         <div class="instrument">
             <section class="controls" aria-label="Vehicle speed">
                 <label for="speed">Vehicle speed</label>
@@ -182,6 +197,7 @@
             <h2>Battery consumption by speed</h2>
             <p id="optimum"></p>
             <svg id="chart" role="img" aria-label="Battery consumption versus speed" aria-describedby="optimum"></svg>
+            <p id="overlay" class="note" hidden></p>
             <p class="note">Blue: selected speed · Green: minimum · Select a point to change speed. The vertical scale is logarithmic when consumption spans a wide range.</p>
             <h2 class="detail" id="breakdown"></h2>
             <dl class="losses detail">
@@ -193,6 +209,20 @@
                 <div><dt>Planning adjustment</dt><dd id="adjustment"></dd></div>
                 <div><dt>General auxiliary load</dt><dd id="auxiliary"></dd></div>
             </dl>
+        </section>
+        <section class="analysis detail windLab">
+            <h2>Does a tailwind pay back a headwind?</h2>
+            <p id="windSetup"></p>
+            <label>Wind on each leg
+                <select id="demoWind">
+                    <option value="10">Light · 10 km/h</option>
+                    <option value="20" selected>Moderate · 20 km/h</option>
+                    <option value="30">Strong · 30 km/h</option>
+                </select>
+            </label>
+            <div id="windBars"></div>
+            <strong id="windResult"></strong>
+            <p class="note">Drag grows with the square of relative airspeed. The headwind adds more resistance than the tailwind removes. Bars show propulsion energy at the wheels, excluding cabin loads and charging. This experiment does not change your journey.</p>
         </section>
         <details>
             <summary>Model assumptions &amp; equations</summary>

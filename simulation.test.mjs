@@ -1,7 +1,7 @@
 // Run with: node --experimental-default-type=module --test simulation.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateRoadLoad } from './physics.js';
+import { calculateRoadLoad, windComparison } from './physics.js';
 import { calculateJourney, chargingClock } from './journey.js';
 
 const settings = {
@@ -63,4 +63,16 @@ test('scenario margins and energy conservation across the speed sweep', () => {
             }
         }
     }
+});
+
+test('equal opposing winds add drag work proportional to wind speed squared', () => {
+    const calm = windComparison(100, settings, 0);
+    const light = windComparison(100, settings, 10);
+    const moderate = windComparison(100, settings, 20);
+    close(calm.extraKwh, 0);
+    assert.ok(light.extraKwh > 0);
+    close(moderate.extraKwh, 4 * light.extraKwh);
+    close(moderate.head.dragN, calculateRoadLoad(120, settings).dragN);
+    close(moderate.tail.dragN, calculateRoadLoad(80, settings).dragN);
+    close(moderate.still.kwh, calculateRoadLoad(100, settings).wheels * 0.4);
 });

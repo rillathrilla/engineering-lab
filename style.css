@@ -162,3 +162,47 @@ body[data-mode="simple"] .results { justify-content: center; }
     .switch button { font-size: 14px; }
     .switch strong { overflow-wrap: anywhere; }
 }
+
+/* Keep the comparison in view without covering the controls on short screens. */
+html { scroll-padding-top: 165px; }
+.impact {
+    position: sticky;
+    top: 6px;
+    z-index: 2;
+    margin: 0 0 18px;
+    padding: 12px 20px;
+    background: white;
+    border: 1px solid #d5dbe5;
+    border-radius: 14px;
+    box-shadow: 0 5px 16px #15203812;
+}
+.compareHead, .compareHead > div { display: flex; align-items: center; gap: 8px; }
+.compareHead { justify-content: space-between; font-size: 14px; color: #526078; }
+.compareHead button { padding: 5px 10px; white-space: nowrap; }
+button:disabled { color: #687281; cursor: default; opacity: .7; }
+#pin { background: #204fc4; color: white; }
+.metrics { display: grid; grid-template-columns: 1.4fr 1fr 1fr .8fr; gap: 6px; margin-top: 8px; }
+.metrics b, .metrics span { display: block; overflow-wrap: anywhere; }
+.metrics b { font-size: 18px; }
+.metrics span { color: #526078; font-size: 13px; }
+.metrics .increase { color: #ac371b; }
+.metrics .decrease { color: #087454; }
+#overlay { color: #99470d; margin-bottom: 0; }
+#windBars { margin: 20px 0; display: grid; gap: 14px; font-size: 14px; }
+#windBars > div > div { height: 10px; background: #204fc4; border-radius: 6px; margin-top: 4px; }
+#windBars > div:first-child > div { background: #b6550c; }
+#windBars > div:last-child > div { background: #087454; }
+.windLab select { width: auto; }
+.windLab p { margin: 10px 0 16px; }
+@media (max-width: 680px) {
+    .impact { padding: 8px 10px; }
+    .compareHead, .metrics span { font-size: 11px; }
+    .compareHead button { padding: 6px; }
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .metrics b { font-size: 13px; }
+    html { scroll-padding-top: 190px; }
+}
+@media (max-height: 430px) {
+    .impact { position: static; }
+    html { scroll-padding-top: 0; }
+}

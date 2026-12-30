@@ -42,3 +42,16 @@ export function calculateRoadLoad(speedKmh, params) {
         expected, factors, battery, adjustment: battery - expected,
         steadyWhKm: steady * factor, initialKwh: cabin.startupKwh * factor };
 }
+
+// Compare equal distances at the same ground speed, independent of trip wind.
+export function windComparison(speed, params, windKmh) {
+    const legKm = params.distanceKm / 2;
+    function leg(wind) {
+        const { dragN, wheels } = calculateRoadLoad(speed, { ...params, wind });
+        return { dragN, kwh: wheels * legKm / 1000 };
+    }
+    const head = leg(windKmh);
+    const still = leg(0);
+    const tail = leg(-windKmh);
+    return { legKm, head, still, tail, extraKwh: head.kwh + tail.kwh - 2 * still.kwh };
+}
