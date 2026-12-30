@@ -55,6 +55,7 @@ How well does the model predict a trip it hasn't seen?
 
 ## v1.0 — Public release
 
+- [ ] Lead with a road-trip question on the homepage. On the simulator page, offer one quick comparison before explaining the controls. Link to [how the simulator works](./FLOW.md) for curious readers.
 - [ ] Create the Engineering Lab homepage and give the simulator its own directory and technical notes. Update links and test paths.
 - [ ] Review mobile layouts, keyboard navigation, contrast and accessibility.
 - [ ] Run model tests automatically and verify the published simulator in a browser.
@@ -63,6 +64,7 @@ How well does the model predict a trip it hasn't seen?
 
 ## Later experiments
 
+- [ ] Create a beginner walkthrough from an idea to a working page: what GitHub is, cloning a repository, setting up Python, serving locally and reviewing an AI agent’s changes.
 - [ ] Multiple providers on a single journey, live tariffs and geographical routing.
 - [ ] Additional vehicle illustrations and 3D views where they help explain the physics.
 - [ ] Investigate voice queries and agent access. Prefer a structured scenario request and result over screen scraping. Verify in-car support before designing an integration.
