@@ -1,4 +1,4 @@
-# How the EV simulator works · v0.7.2
+# How the EV simulator works · v0.7.3
 
 Does driving faster get you there sooner once you include charging?
 Try the [800 km example](./README.md):
@@ -66,6 +66,18 @@ of each 1% interval. It applies vehicle and station limits and charging losses.
 At the default 72 kWh capacity, 10–30% and 70–90% both add 14.4 kWh, but
 take about 4.5 and 20 minutes respectively, excluding stop overhead. The
 curve is a proxy, not a measurement of the replacement pack.
+
+The [charging experiment](./charging-lab.js) uses the same power function
+as the journey clock. Its graph includes 0% and 100%, while the clock samples
+the middle of each 1% interval. Average station power is purchased energy
+divided by charging hours, not the arithmetic mean of the power readings.
+
+Two 10–80% stops and four 10–45% stops both add 140% of usable capacity.
+The four-stop strategy incurs two extra overheads. Its break-even overhead
+per stop is therefore the difference in active charging minutes divided by two.
+This assumes identical driving time and available stations at every 10% arrival.
+The experiment has its own controls outside the journey form, so moving a
+slider here cannot change a trip, its comparison baseline or the speed sweep.
 
 ## Two different comparisons
 

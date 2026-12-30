@@ -7,25 +7,41 @@ const curve = [
 ];
 
 function referencePower(pct) {
+    if (pct === 100) return curve.at(-1)[1];
     const i = curve.findIndex(([end]) => end > pct);
     const [start, a] = curve[i - 1];
     const [end, b] = curve[i];
     return a + (b - a) * (pct - start) / (end - start);
 }
 
+// Station output before losses, shared by the graph and journey clock.
+export function chargingPower(pct, { peakKw, conditioning, chargeKw }) {
+    const carKw = Math.min(peakKw, referencePower(pct)) * conditioning / 100;
+    return Math.min(chargeKw, carKw);
+}
+
 // Precompute elapsed hours at each 1% boundary once per settings change.
 // Interpolate partial intervals so a small top-up never costs a whole 1%.
 export function chargingClock(params) {
-    const { capacityKwh, chargeKw, peakKw, chargeEfficiency, conditioning } = params;
+    const { capacityKwh, chargeEfficiency } = params;
     const hours = [0];
     for (let pct = 0; pct < 100; pct++) {
-        const carKw = Math.min(peakKw, referencePower(pct + 0.5)) * conditioning / 100;
-        const netKw = Math.min(chargeKw, carKw) * chargeEfficiency / 100;
+        const netKw = chargingPower(pct + 0.5, params) * chargeEfficiency / 100;
         hours.push(hours[pct] + capacityKwh / 100 / netKw);
     }
     return pct => {
         const i = Math.min(99, Math.max(0, Math.floor(pct)));
         return hours[i] + (pct - i) * (hours[i + 1] - hours[i]);
+    };
+}
+
+export function compareStops(clock, overheadMinutes) {
+    const long = 2 * (clock(80) - clock(10)) * 60;
+    const short = 4 * (clock(45) - clock(10)) * 60;
+    return {
+        long, short, longTotal: long + 2 * overheadMinutes,
+        shortTotal: short + 4 * overheadMinutes,
+        breakEven: (long - short) / 2
     };
 }
 

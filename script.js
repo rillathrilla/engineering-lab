@@ -1,5 +1,6 @@
 import { calculateRoadLoad, windComparison } from "./physics.js?v=0.7.2";
-import { calculateJourney, chargingClock } from "./journey.js";
+import { calculateJourney, chargingClock } from "./journey.js?v=0.7.3";
+import { setupChargingLab } from "./charging-lab.js?v=0.7.3";
 import { drawChart, speedAtPosition } from "./chart.js?v=0.7.1";
 import { createComparison } from "./comparison.js?v=0.7.1";
 import { calculateCost, extraCostPerHour, money, unitsPerEuro } from "./economics.js?v=0.7.1";
@@ -9,9 +10,9 @@ const speedSlider = byId('speed');
 const form = byId('parameters');
 const chart = byId('chart');
 const modeHints = {
-    simple: 'Trip essentials. Your detailed settings still apply.',
-    detailed: 'Explore wind, cabin comfort and individual charging stops.',
-    realistic: 'Fine-tune physical inputs, charging limits and planning margins.'
+    simple: 'Trip essentials. Switch to Detailed to explore wind, heating and charging curves.',
+    detailed: 'Explore wind, cabin comfort, charging stops and the charging curve.',
+    advanced: 'Fine-tune physical inputs, charging limits and planning margins.'
 };
 
 function setMode(mode) {
@@ -25,13 +26,14 @@ function setMode(mode) {
 for (const button of document.querySelectorAll('[data-view]')) {
     button.addEventListener('click', () => setMode(button.dataset.view));
 }
-setMode('detailed');
+setMode('simple');
 
 let sweep = [];
 let best;
 let fastest;
 let limit;
 let settings;
+const chargingLab = setupChargingLab();
 const comparison = createComparison(form, speedSlider, duration);
 const packs = {
     panasonic: { name: 'Panasonic E3LD', capacity: 76, peak: 250 },
@@ -98,6 +100,7 @@ function recalculate(event) {
     const reuse = settings && Object.keys(params).every(key =>
         displayOnly.includes(key) || params[key] === settings[key]);
     settings = params;
+    chargingLab.update(params);
     limit = params.speedCap;
     if (!reuse) rebuildSweep(params);
     fastest = sweep.slice(0, limit).filter(point => point.trip)
@@ -307,6 +310,7 @@ byId('undo').addEventListener('click', () => {
 });
 byId('demoWind').addEventListener('change', () => showWind(speedSlider.valueAsNumber));
 form.addEventListener('reset', () => {
+    chargingLab.reset();
     comparison.reset();
     speedSlider.value = speedSlider.defaultValue;
     byId('demoWind').value = '20';

@@ -4,22 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EV Energy Simulator · Engineering Lab</title>
-    <link rel="stylesheet" href="style.css?v=0.7.2">
-    <script type="module" src="script.js?v=0.7.2"></script>
+    <link rel="stylesheet" href="style.css?v=0.7.3-2">
+    <script type="module" src="script.js?v=0.7.3-2"></script>
 </head>
-<body data-mode="detailed">
+<body data-mode="simple">
     <header>
         <strong><span class="mark" aria-hidden="true">///</span> Engineering Lab</strong>
-        <small>Experiment 01 &nbsp; / &nbsp; v0.7.2</small>
+        <small>Experiment 01 &nbsp; / &nbsp; v0.7.3</small>
     </header>
     <main>
         <h1>EV energy simulator</h1>
         <p>Does driving faster save time once you include charging?</p>
 
         <div class="switch" role="group" aria-label="Simulator detail">
-            <button type="button" data-view="simple">Simple</button>
-            <button type="button" data-view="detailed" aria-pressed="true">Detailed</button>
-            <button type="button" data-view="realistic">Realistic</button>
+            <button type="button" data-view="simple" aria-pressed="true">Simple</button>
+            <button type="button" data-view="detailed">Detailed</button>
+            <button type="button" data-view="advanced">Advanced</button>
         </div>
         <p id="modeHint" class="note"></p>
         <aside class="impact" aria-label="Live comparison">
@@ -173,23 +173,6 @@
                     <div><dt>Stop overhead</dt><dd id="overhead"></dd></div>
                     <div><dt>Total time</dt><dd id="elapsed"></dd></div>
                 </dl>
-                <section class="recommendation" aria-labelledby="recommendationTitle">
-                    <h3 id="recommendationTitle">Recommended speed for the fastest trip</h3>
-                    <label>Maximum speed to consider (km/h)<input name="speedCap" type="number" min="1" max="200" value="130" required aria-describedby="capHint"></label>
-                    <p id="capHint">Trip time includes charging stops. Changing this limit leaves your selected speed and live results unchanged.</p>
-                    <table>
-                        <thead><tr><th scope="col">Journey</th><th scope="col">Selected</th><th scope="col" id="capTitle">Fastest</th></tr></thead>
-                        <tbody>
-                            <tr><th scope="row">Speed</th><td id="chosenSpeed"></td><td id="fastSpeed"></td></tr>
-                            <tr><th scope="row">Total time</th><td id="chosenTime"></td><td id="fastTime"></td></tr>
-                            <tr><th scope="row">Stops</th><td id="chosenStops"></td><td id="fastStops"></td></tr>
-                            <tr><th scope="row">Energy</th><td id="chosenEnergy"></td><td id="fastEnergy"></td></tr>
-                            <tr><th scope="row">Trip cost</th><td id="chosenCost"></td><td id="fastCost"></td></tr>
-                        </tbody>
-                    </table>
-                    <p id="fastest" role="status"></p>
-                    <p id="timePrice"></p>
-                </section>
                 <p id="tripInfo"></p>
                 <details class="detail" id="itinerary">
                     <summary id="stopCount"></summary>
@@ -211,6 +194,25 @@
                     <span class="expert">Lower available charging power to simulate a cold battery accepting less power from the station.</span>
                 </p>
             </section>
+            <details class="analysis suggestion">
+                <summary>Recommended speed for the fastest trip</summary>
+                <div class="recommendation">
+                    <label>Maximum speed to consider (km/h)<input name="speedCap" type="number" min="1" max="200" value="130" required aria-describedby="capHint"></label>
+                    <p id="capHint">Trip time includes charging stops. Changing this limit leaves your selected speed and live results unchanged.</p>
+                    <table>
+                        <thead><tr><th scope="col">Journey</th><th scope="col">Selected</th><th scope="col" id="capTitle">Fastest</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">Speed</th><td id="chosenSpeed"></td><td id="fastSpeed"></td></tr>
+                            <tr><th scope="row">Total time</th><td id="chosenTime"></td><td id="fastTime"></td></tr>
+                            <tr><th scope="row">Stops</th><td id="chosenStops"></td><td id="fastStops"></td></tr>
+                            <tr><th scope="row">Energy</th><td id="chosenEnergy"></td><td id="fastEnergy"></td></tr>
+                            <tr><th scope="row">Trip cost</th><td id="chosenCost"></td><td id="fastCost"></td></tr>
+                        </tbody>
+                    </table>
+                    <p id="fastest" role="status"></p>
+                    <p id="timePrice"></p>
+                </div>
+            </details>
             <section class="analysis prices">
                 <h2>What does this trip cost?</h2>
                 <div class="fields">
@@ -241,13 +243,52 @@
                 <details>
                     <summary>What does charging efficiency mean?</summary>
                     <p>At 95% efficiency, paying for 20 kWh adds 19 kWh to the battery. The other 1 kWh goes to losses such as heat and equipment running during charging. This is separate from the battery’s charge level.</p>
-                    <p>Use the illustrative defaults (90% home, 95% public DC) if you have no measurements. To estimate your own, divide energy stored by energy billed for the same session and multiply by 100. Compare several sessions of the same type. Adjust the estimates in Realistic mode.</p>
+                    <p>Use the illustrative defaults (90% home, 95% public DC) if you have no measurements. To estimate your own, divide energy stored by energy billed for the same session and multiply by 100. Compare several sessions of the same type. Adjust the estimates in Advanced mode.</p>
                 </details>
                 <p class="note">Trip cost includes charging losses and excludes unused battery energy. Public spending is shown separately, not added on top. No parking or session fees.</p>
                 <button type="reset">Reset simulation</button>
             </section>
         </form>
         <p id="warning" role="alert"></p>
+
+        <details class="analysis detail" id="chargeLab">
+            <summary>Charging experiment · Why does charging slow down?</summary>
+            <p class="note">Compare equal top-ups near empty and near full. These controls affect only this experiment, not your journey.</p>
+            <div class="fields">
+                <label for="chargeFrom">Start at <output id="fromValue" for="chargeFrom"></output>
+                    <input type="range" id="chargeFrom" min="0" max="99" value="10">
+                </label>
+                <label for="chargeTo">Charge to <output id="toValue" for="chargeTo"></output>
+                    <input type="range" id="chargeTo" min="1" max="100" value="80">
+                </label>
+                <label>Station power
+                    <select id="labStation">
+                        <option value="">Use journey setting</option>
+                        <option value="50">50 kW</option>
+                        <option value="150">150 kW</option>
+                        <option value="250">250 kW</option>
+                    </select>
+                </label>
+            </div>
+            <svg id="chargeChart" role="img" aria-label="DC charging power by battery percentage" aria-describedby="curveInfo"></svg>
+            <p class="note" id="curveInfo"></p>
+            <dl class="losses" aria-live="polite">
+                <div><dt>Added to battery</dt><dd id="addedEnergy"></dd></div>
+                <div><dt>Charging time</dt><dd id="chargeMinutes"></dd></div>
+                <div><dt>Average station power</dt><dd id="averagePower"></dd></div>
+            </dl>
+            <p class="note">Blue shows power delivered before charging losses. The shaded interval is your top-up. The dashed line marks the station limit. This is a capped 82 kWh reference curve, not a measured LG curve.</p>
+            <h2>Two long stops or four short ones?</h2>
+            <p class="note" id="strategyInfo"></p>
+            <label for="labDelay">Overhead per stop <output id="delayValue" for="labDelay"></output>
+                <input type="range" id="labDelay" min="0" max="30" value="5">
+            </label>
+            <dl class="losses">
+                <div><dt>2 stops · 10–80%</dt><dd id="longStops"></dd></div>
+                <div><dt>4 stops · 10–45%</dt><dd id="shortStops"></dd></div>
+            </dl>
+            <p id="strategyResult" role="status"></p>
+        </details>
 
         <section class="analysis">
             <h2>Battery consumption by speed</h2>

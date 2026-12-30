@@ -42,6 +42,13 @@ What does driving faster cost?
 - [x] Adjust air density and tyre resistance with temperature. Show effective values and allow one-off battery warming.
 - [x] Test high-charge taper and station power limits.
 
+## v0.7.3 — Charging experiment and simpler entry
+
+- [x] Start in Simple mode and separate the collapsed fastest-trip recommendation from journey settings.
+- [x] Plot station-limited charging power, explore charge intervals and compare equal-energy strategies including overhead.
+- [x] Investigate LG evidence. Keep the capped proxy until the replacement pack and a matching curve can be verified.
+- [ ] Review mode assignments by practical impact, how often a driver changes each setting and how easily it can be estimated.
+
 ## v0.8 — Interactive engineering diagrams
 
 Can the illustration explain what changes the results?

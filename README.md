@@ -4,7 +4,7 @@ A personal collection of interactive experiments in physics and software enginee
 Each experiment starts with a question, makes its assumptions visible and lets you
 change the inputs to see what happens.
 
-## Experiment 01 · EV energy simulator (v0.7.2)
+## Experiment 01 · EV energy simulator (v0.7.3)
 
 **Does driving faster save time once you include charging?**
 
@@ -27,7 +27,14 @@ The example assumes a home start. Stops during the trip always use public DC.
 These are model outputs, not road measurements. To reproduce them, reset the
 simulation, set 110 km/h, select **Pin baseline**, then move to 130 km/h.
 Try changing the wind or cabin heating to see whether the comparison holds.
-Simple, Detailed and Realistic expose different controls over the same model.
+Simple is the default. Expand **Recommended speed for the fastest trip** after
+the journey settings to compare speeds. Detailed and Advanced reveal more
+controls without changing the model.
+
+In Detailed, open **Charging experiment** below the prices. Compare 10–30%
+with 70–90%: both add 14.4 kWh to the default pack but take about 4.5 and
+20 minutes. Try switching the station to 50 kW. The experiment does not edit
+the journey or the pinned baseline.
 
 ## Run locally
 

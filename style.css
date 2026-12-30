@@ -90,7 +90,8 @@ li { margin-bottom: 8px; }
     border-radius: 12px;
     font-size: 14px;
 }
-.recommendation h3 { grid-column: 1 / -1; margin: 0; color: #08634b; font-size: 18px; }
+.suggestion summary { color: #08634b; }
+.suggestion[open] summary { margin-bottom: 16px; }
 .recommendation p { margin: 0; }
 .recommendation table { grid-column: 1 / -1; width: 100%; border-collapse: collapse; }
 .recommendation :is(th, td) { text-align: right; padding: 7px 2px; border-bottom: 1px solid #cbded9; }
@@ -138,7 +139,7 @@ select {
 #tripInfo { margin-bottom: 16px; }
 
 /* Only the controls change across views, never the active model. */
-body:not([data-mode="realistic"]) .expert,
+body:not([data-mode="advanced"]) .expert,
 body[data-mode="simple"] .detail { display: none; }
 body[data-mode="simple"] .results { justify-content: center; }
 
@@ -225,3 +226,11 @@ button:disabled { color: #687281; cursor: default; opacity: .7; }
     .impact { position: static; }
     html { scroll-padding-top: 0; }
 }
+
+#chargeLab output { color: #204fc4; font: inherit; letter-spacing: normal; }
+#chargeLab input { display: block; accent-color: #204fc4; margin-top: 12px; }
+#chargeLab label { display: block; min-width: 0; font-size: 14px; }
+#chargeChart { display: block; width: 100%; height: 245px; margin-top: 18px; }
+#chargeLab dl { padding-top: 8px; }
+#chargeLab h2 { margin-top: 24px; }
+#strategyResult { color: #08634b; font-weight: 600; margin-bottom: 0; }

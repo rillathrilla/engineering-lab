@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateRoadLoad, windComparison } from './physics.js';
-import { calculateJourney, chargingClock } from './journey.js';
+import { calculateJourney, chargingClock, chargingPower, compareStops } from './journey.js';
 import { calculateCost, extraCostPerHour } from './economics.js';
 
 const settings = {
@@ -158,4 +158,24 @@ test('charging slows at high state of charge unless the station limits both inte
     assert.ok(clock(90) - clock(70) > clock(30) - clock(10));
     const slow = chargingClock({ ...settings, chargeKw: 20 });
     close(slow(90) - slow(70), slow(30) - slow(10));
+});
+
+test('charging graph includes both endpoints and respects station and vehicle limits', () => {
+    close(chargingPower(0, settings), 100);
+    close(chargingPower(10, settings), 210);
+    close(chargingPower(100, settings), 13);
+    close(chargingPower(10, { ...settings, chargeKw: 50 }), 50);
+    for (let pct = 0; pct <= 100; pct++) assert.ok(chargingPower(pct, settings) > 0);
+});
+
+test('equal-energy strategies change winner at the break-even overhead', () => {
+    const clock = chargingClock(settings);
+    const five = compareStops(clock, 5);
+    const fifteen = compareStops(clock, 15);
+    assert.ok(five.shortTotal < five.longTotal);
+    assert.ok(fifteen.shortTotal > fifteen.longTotal);
+    const tie = compareStops(clock, five.breakEven);
+    close(tie.longTotal, tie.shortTotal);
+    const limited = compareStops(chargingClock({ ...settings, chargeKw: 20 }), 5);
+    close(limited.shortTotal - limited.longTotal, 10);
 });
