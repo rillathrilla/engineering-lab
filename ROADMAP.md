@@ -47,7 +47,6 @@ What does driving faster cost?
 - [x] Start in Simple mode and separate the collapsed fastest-trip recommendation from journey settings.
 - [x] Plot station-limited charging power, explore charge intervals and compare equal-energy strategies including overhead.
 - [x] Investigate LG evidence. Keep the capped proxy until the replacement pack and a matching curve can be verified.
-- [ ] Review mode assignments by practical impact, how often a driver changes each setting and how easily it can be estimated.
 
 ## v0.7.4 — Cabin heating
 
@@ -59,7 +58,52 @@ What does driving faster cost?
 - [x] Link both equal-energy stop strategies to the graph sliders. Show the two windows, energy per stop, active charging and total times.
 - [x] Distinguish steady cruising speed from trip-average speed.
 
-## v0.8 — Interactive engineering diagrams
+## Product direction — what would you like to find out?
+
+Open directly in **Explore**, with a working experiment and compact navigation.
+Visitors should never have to choose a mode, dismiss an introduction or answer
+a question to use the controls. Add Plan and Compare to navigation as they become usable.
+
+| Experience | Opening question | First useful result |
+| --- | --- | --- |
+| Explore | Where does my battery energy go? | Change one thing, see its effect and understand why. Compare with a dashboard reading after a drive. |
+| Plan | What should I expect on this trip? | Estimate energy, arrival charge, stops, time and cost across plausible conditions. |
+| Compare (later) | Would an EV suit my driving? | Compare fuel and electricity costs for the same driving pattern, plus charging access and time. Distinguish running costs from total ownership costs. |
+
+Keep vehicle, physics, charging and pricing calculations shared. Give each
+experience its own inputs and results. Moving a car or scenario between them
+should be explicit: an experiment must not silently change a trip plan.
+
+### First prototype — Explore
+
+- [ ] Put the speed slider and live result together on the first screen, including on mobile. Offer an optional “Make a prediction” challenge alongside them: “On an 800 km drive, how much sooner will I arrive at 130 instead of 110 km/h, including charging?”
+- [ ] Give each experience a direct, bookmarkable link. Test a return visit: can someone adjust the simulator immediately or reopen their preferred tool without going through Explore first?
+- [ ] Explain the result in everyday language using the actual simulation outputs. Show time gained driving, time spent charging, cost and stops. Offer the physics on demand.
+- [ ] Let visitors try again with a different wind or charger. Follow with “Is it worth lowering the cabin from 21°C to 17°C?” and a heat pump comparison.
+- [ ] Test with a first-time visitor: within 30 seconds, can they change one thing and explain the trade-off without coaching?
+- [ ] Consider a short video or classroom demonstration using the same prediction and reveal, with assumptions visible.
+
+### Plan — separate from constant-speed experiments
+
+- [ ] Enter distance and speed per stretch (city, rural, motorway). Carry battery charge and charger positions across stretches; count start-up only once.
+- [ ] Compare faster, cheaper and fewer-stop options. Show optimistic, expected and conservative scenarios, not guaranteed bounds.
+- [ ] Start with manual segments. Later investigate mapping providers, actual charger locations and traffic. A speed limit is not an expected driving speed.
+
+## v0.8 — Explore redesign
+
+- [ ] Replace the Simple / Detailed / Advanced switch with one continuous page. Opening or closing a section must never change the simulation.
+
+| Section, in page order | What visitors can do | Initially |
+| --- | --- | --- |
+| Experiment | Move the cruising-speed slider and see live consumption, time and cost. Try an optional prediction. | Visible |
+| Adjust conditions | Change distance, wind, temperature, cabin comfort and charging assumptions. | Visible |
+| Understand the results | See what changed and why in plain language. Inspect the energy breakdown, graphs and charging experiment. | Visible |
+| Advanced parameters | Fine-tune physical coefficients, efficiencies and model assumptions. | Collapsed |
+| Equations and assumptions | Inspect formulas, sources, uncertainties and limitations. | Collapsed |
+
+- [ ] Indicate when advanced values differ from defaults, even with the section closed.
+
+### Interactive engineering diagrams
 
 Can the illustration explain what changes the results?
 
@@ -70,8 +114,6 @@ Can the illustration explain what changes the results?
 - [ ] Keep diagrams usable by keyboard and provide a static alternative for reduced motion.
 
 ## Vehicle and trip presets — version to decide
-
-- [ ] Optional mixed route: enter distance and cruising speed per stretch (city, rural, motorway). Sum energy and time, carry battery charge and charger positions across stretches, and count start-up only once. Keep the single-speed slider as the default.
 
 How do different cars perform on the same journey?
 
