@@ -1,32 +1,15 @@
+import { setupExplore, explain, drawWind } from "./explore.js?v=0.8.2";
 import { calculateRoadLoad, windComparison } from "./physics.js?v=0.7.4";
 import { calculateJourney, chargingClock } from "./journey.js?v=0.7.5";
 import { setupChargingLab } from "./charging-lab.js?v=0.7.5";
 import { drawChart, speedAtPosition } from "./chart.js?v=0.7.1";
-import { createComparison } from "./comparison.js?v=0.7.1";
+import { createComparison } from "./comparison.js?v=0.8";
 import { calculateCost, extraCostPerHour, money, unitsPerEuro } from "./economics.js?v=0.7.1";
 
 const byId = id => document.getElementById(id);
 const speedSlider = byId('speed');
 const form = byId('parameters');
 const chart = byId('chart');
-const modeHints = {
-    simple: 'Trip essentials. Switch to Detailed to explore wind, heating and charging curves.',
-    detailed: 'Explore wind, cabin comfort, charging stops and the charging curve.',
-    advanced: 'Fine-tune physical inputs, charging limits and planning margins.'
-};
-
-function setMode(mode) {
-    document.body.dataset.mode = mode;
-    byId('modeHint').textContent = modeHints[mode];
-    for (const button of document.querySelectorAll('[data-view]')) {
-        button.setAttribute('aria-pressed', button.dataset.view === mode);
-    }
-}
-
-for (const button of document.querySelectorAll('[data-view]')) {
-    button.addEventListener('click', () => setMode(button.dataset.view));
-}
-setMode('simple');
 
 let sweep = [];
 let best;
@@ -34,6 +17,7 @@ let fastest;
 let limit;
 let settings;
 const chargingLab = setupChargingLab();
+const explore = setupExplore(form);
 const comparison = createComparison(form, speedSlider, duration);
 const packs = {
     panasonic: { name: 'Panasonic E3LD', capacity: 76, peak: 250 },
@@ -66,7 +50,8 @@ function recalculate(event) {
     } else if (['capacityKwh', 'peakKw'].includes(event?.target.name)) {
         byId('pack').value = 'custom';
     }
-    const invalid = form.querySelector('input:invalid');
+    const invalid = [...fields].find(el => el.matches("input:invalid"));
+    explore.countChanges();
     byId('warning').textContent = invalid
         ? `Check ${invalid.labels[0].textContent}: enter ${invalid.min} to ${invalid.max}. Using the last valid settings.`
         : '';
@@ -80,7 +65,8 @@ function recalculate(event) {
         speedHeating: fields.speedHeating.checked,
         preconditioned: fields.preconditioned.checked
     };
-    for (const input of form.querySelectorAll('input[type=number]')) {
+    for (const input of fields) {
+        if (input.type !== "number") continue;
         params[input.name] = input.valueAsNumber;
     }
 
@@ -105,6 +91,7 @@ function recalculate(event) {
     chargingLab.update(params);
     limit = params.speedCap;
     if (!reuse) rebuildSweep(params);
+    explore.challenge(sweep, settings, !reuse);
     fastest = sweep.slice(0, limit).filter(point => point.trip)
         .reduce((a, b) => !a || b.trip.totalHours < a.trip.totalHours ? b : a, null);
     updateSpeed();
@@ -157,13 +144,23 @@ function showCosts(load) {
         ? extraCostPerHour(summary(fastest?.trip, recommended), selected) : null;
     const timePrice = byId('timePrice');
     timePrice.hidden = hourly == null;
-    timePrice.textContent = hourly == null ? '' : describeSaving(hourly);
+    if (hourly == null) {
+        timePrice.textContent = '';
+    } else {
+        const difference = recommended.total - cost.total;
+        const change = Math.abs(difference * unitsPerEuro[settings.currency]) < 0.005
+            ? 'The two trips cost about the same.'
+            : `The faster trip costs ${format(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'} in total.`;
+        timePrice.textContent = change + ' ' + describeSaving(hourly);
+    }
     return selected;
 }
 
 function describeSaving(hourly) {
-    if (Math.abs(hourly * unitsPerEuro[settings.currency]) < 0.005) return 'No extra cost per hour saved.';
-    return money(Math.abs(hourly), settings.currency) + (hourly > 0 ? ' extra' : ' less') + ' per hour saved.';
+    if (Math.abs(hourly * unitsPerEuro[settings.currency]) < 0.005) return 'The time saving costs virtually nothing.';
+    const amount = money(Math.abs(hourly), settings.currency);
+    return hourly > 0 ? `That’s equivalent to paying ${amount} extra for every hour you save.`
+        : `That’s equivalent to spending ${amount} less for every hour you save.`;
 }
 
 function showRecommendation(speed, trip) {
@@ -220,6 +217,7 @@ function showJourney({ speedKmh, trip }) {
 function updateSpeed() {
     const load = sweep[speedSlider.valueAsNumber - 1];
     if (!load) return;
+    explain(load, settings, comparison.baseline?.load);
     showJourney(load);
     const selected = showCosts(load);
     comparison.showImpact(load, settings, sweep, packs[byId('pack').value]?.name ?? 'Custom', selected.cost);
@@ -275,6 +273,7 @@ function renderChart() {
 function showWind(speed) {
     const { legKm, head, still, tail, extraKwh } = windComparison(speed, settings, Number(byId('demoWind').value));
     byId('windSetup').textContent = `Two ${legKm} km legs at ${speed} km/h, compared with still air.`;
+    drawWind(speed, Number(byId("demoWind").value), head, still, tail);
     const bars = byId('windBars');
     bars.replaceChildren();
     for (const [name, leg] of [['Headwind →', head], ['Still air', still], ['Tailwind ←', tail]]) {
@@ -298,11 +297,12 @@ speedSlider.addEventListener('input', () => {
     comparison.beginEdit(speedSlider);
     updateSpeed();
 });
-form.addEventListener('input', event => {
+document.addEventListener('input', event => {
+    if (event.target.form !== form) return;
     comparison.beginEdit(event.target);
     recalculate(event);
 });
-for (const el of [speedSlider, form]) {
+for (const el of [speedSlider, form, byId("advanced")]) {
     el.addEventListener('change', () => { comparison.endEdit(); });
 }
 byId('pin').addEventListener('click', () => {
@@ -315,6 +315,7 @@ byId('undo').addEventListener('click', () => {
 });
 byId('demoWind').addEventListener('change', () => showWind(speedSlider.valueAsNumber));
 form.addEventListener('reset', () => {
+    explore.reset();
     chargingLab.reset();
     comparison.reset();
     speedSlider.value = speedSlider.defaultValue;

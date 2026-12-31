@@ -17,7 +17,7 @@ header, dl div, .scale {
     justify-content: space-between;
 }
 
-header { padding: 24px 0; border-bottom: 1px solid #d5dbe5; }
+header { padding: 16px 0; border-bottom: 1px solid #d5dbe5; }
 .mark { color: #2456ce; letter-spacing: -2px; margin-right: 8px; font-weight: 1000; }
 small, .scale, #metresPerSecond { font: 14px monospace; }
 small, p { color: #526078; }
@@ -34,7 +34,7 @@ p { margin: 12px 0 30px; }
     box-shadow: 0 5px 25px #1623490c, 0 0 0 1px #1623490c;
 }
 
-section { padding: clamp(22px, 3.5vw, 44px); min-width: 0; }
+section { padding: clamp(22px, 2.5vw, 32px); min-width: 0; }
 .controls {
     color: white;
     background-color: #204fc4;
@@ -44,10 +44,10 @@ section { padding: clamp(22px, 3.5vw, 44px); min-width: 0; }
 }
 
 label, h2 { font-size: 16px; font-weight: 600; margin: 0; }
-.reading { font-size: 20px; font-weight: 500; }
+.reading { line-height: 1.1; font-size: 20px; font-weight: 500; }
 output { font-size: clamp(54px, 6vw, 76px); letter-spacing: -.055em; font-weight: 650; }
 #energy { color: #204fc4; }
-.controls svg { display: block; width: 100%; margin: 20px auto 8px; }
+.controls svg { display: block; width: 100%; max-width: 410px; margin: 4px auto 8px; }
 input[type=range] { width: 100%; margin: 0; accent-color: white; cursor: pointer; }
 .scale { padding: 0 4px; font-size: 12px; }
 .results { display: flex; flex-direction: column; }
@@ -138,11 +138,6 @@ select {
 #stops { color: #152038; padding-left: 1.5em; }
 #tripInfo { margin-bottom: 16px; }
 
-/* Only the controls change across views, never the active model. */
-body:not([data-mode="advanced"]) .expert,
-body[data-mode="simple"] .detail { display: none; }
-body[data-mode="simple"] .results { justify-content: center; }
-
 .switch {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -150,8 +145,7 @@ body[data-mode="simple"] .results { justify-content: center; }
     padding: 4px;
     border-radius: 12px;
 }
-.switch[role=group] { max-width: 470px; }
-.switch button, .switch label {
+.switch label {
     position: relative;
     border: 0;
     border-radius: 9px;
@@ -162,7 +156,7 @@ body[data-mode="simple"] .results { justify-content: center; }
     cursor: pointer;
     padding: 11px 3px;
 }
-.switch button[aria-pressed=true], .switch label:has(:checked) {
+.switch label:has(:checked) {
     background: #204fc4;
     color: white;
 }
@@ -170,7 +164,7 @@ body[data-mode="simple"] .results { justify-content: center; }
 .switch label:focus-within { outline: 3px solid #142040; outline-offset: 2px; }
 .switch strong { display: block; font-size: clamp(18px, 3vw, 28px); }
 .plans .switch { margin-top: 12px; }
-.plans .note, #modeHint { margin: 10px 0 18px; }
+.plans .note { margin: 10px 0 18px; }
 .checks { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 18px; }
 .checks input { accent-color: #204fc4; width: 17px; height: 17px; vertical-align: middle; }
 .fields label { min-width: 0; }
@@ -181,7 +175,6 @@ body[data-mode="simple"] .results { justify-content: center; }
 #warning:not(:empty) { position: sticky; bottom: 10px; padding: 12px; background: #ffede6; }
 @media (max-width: 520px) {
     .switch label { font-size: clamp(10px, 3vw, 14px); }
-    .switch button { font-size: 14px; }
     .switch strong { overflow-wrap: anywhere; }
 }
 
@@ -241,3 +234,69 @@ button:disabled { color: #687281; cursor: default; opacity: .7; }
 #longWindow { color: #204fc4; font-weight: 600; }
 #shortWindow { color: #087454; font-weight: 600; }
 #longDetail, #shortDetail { color: #526078; font-size: 14px; font-weight: 400; }
+
+/* Explore: one set of results, with the controls in reading order. */
+nav, #parts, #guesses, #tripLengths, .sectionHead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+nav { gap: 22px; }
+nav a, .sectionHead a { color: #204fc4; font-size: 14px; font-weight: 600; text-decoration: none; }
+nav a:hover, .sectionHead a:hover { text-decoration: underline; }
+.sectionHead { justify-content: space-between; margin: 36px 0 16px; }
+.sectionHead h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.035em; }
+.sectionHead button { font-size: 14px; }
+main { margin-top: 20px; }
+.lead { font-size: 18px; margin: 6px 0 16px; }
+#plainResult { margin: 4px 0 20px; }
+.results details { margin-top: auto; }
+#parts button, #tripLengths button, #guesses button { font-size: 14px; padding: 8px 12px; border-radius: 20px; }
+#parts .lit, #guesses [aria-pressed=true] { background: #204fc4; border-color: #204fc4; color: white; }
+#vehicle [data-part] { cursor: pointer; }
+#vehicle .lit { fill: #8dffe4; fill-opacity: .65; stroke: #b7ffea; }
+#vehicle:not(.resistive) #heaterIcon, #vehicle.resistive #pumpIcon { display: none; }
+#partInfo { margin: 12px 0 16px; }
+#speed { scroll-margin-top: 20vh; }
+#tripLengths { margin-top: 16px; font-size: 14px; }
+#answer { color: #08634b; margin: 16px 0 0; }
+#answer:empty { display: none; }
+.partSetting { min-width: 0; }
+.experimentLink:not([hidden]) {
+    display: block;
+    width: fit-content;
+    margin-top: 8px;
+    color: #204fc4;
+    font-size: 14px;
+    font-weight: 600;
+    text-underline-offset: 3px;
+}
+#advanced h2 { margin-top: 20px; }
+#changed:not(:empty) { font-size: 13px; margin-left: 6px; background: #fff0dc; color: #83410b; padding: 4px 8px; border-radius: 10px; }
+#thermal { margin-top: 18px; }
+#windScene { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); gap: 10px; margin: 16px 0; }
+#windScene div { padding: 14px 8px; border-radius: 12px; background: #f1f5fe; text-align: center; font-size: 14px; }
+#windScene span, #windScene svg { display: block; }
+#windScene svg { margin: 10px auto; width: 100%; max-width: 360px; }
+#motion { margin-top: 12px; font-size: 14px; }
+@keyframes airflow { to { stroke-dashoffset: 30; } }
+.playing .gust { animation: airflow var(--period) linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+    #motion { display: none; }
+    .playing .gust { animation: none; }
+}
+:focus-visible { outline: 3px solid #a95009; outline-offset: 3px; }
+#speed:focus-visible { outline-color: white; }
+@media (max-width: 740px) {
+    header { flex-wrap: wrap; padding: 14px 0; gap: 10px; }
+    nav { order: 3; width: 100%; justify-content: space-between; }
+    main { margin-top: 18px; }
+    .lead { font-size: 15px; margin-bottom: 14px; }
+    .controls, .results { padding: 18px; }
+    .controls { display: flex; flex-direction: column; }
+    .controls svg { order: 1; }
+    #speed { margin-top: 12px; }
+    #speedHint { order: 2; }
+    .controls svg { max-width: 260px; margin: 0 auto; }
+    #speedHint { font-size: 13px; margin-top: 8px; }
+    .reading output { font-size: 44px; }
+    .metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .compareHead { flex-wrap: wrap; gap: 4px; }
+    .compareHead strong { overflow-wrap: anywhere; }
+}

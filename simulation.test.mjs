@@ -31,6 +31,17 @@ test('winter heating, cooling and mains preconditioning', () => {
     close(load({ preconditioned: true }).battery, pump.steadyWhKm);
 });
 
+test('a lower cabin target saves heating energy once, independently of general electrics', () => {
+    const trip = cabin => calculateRoadLoad(100, { ...settings, distanceKm: 1600, cabin });
+    const warm = trip(21);
+    const cool = trip(16);
+    // 5 K less: 0.5 kW of heat for 16 hours plus 0.3 kWh at departure.
+    const savedKwh = (0.5 * 16 + 0.3) / 2.52;
+    close(warm.auxiliary, cool.auxiliary);
+    close(warm.cabin.totalKwh - cool.cabin.totalKwh, savedKwh);
+    close((warm.battery - cool.battery) * 1.6, savedKwh);
+});
+
 test('relative airspeed sets drag, ground speed sets mechanical power', () => {
     const wind = calculateRoadLoad(100, { ...settings, wind: 20 });
     close(wind.dragN, calculateRoadLoad(120, settings).dragN);

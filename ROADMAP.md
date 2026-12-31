@@ -76,9 +76,9 @@ should be explicit: an experiment must not silently change a trip plan.
 
 ### First prototype — Explore
 
-- [ ] Put the speed slider and live result together on the first screen, including on mobile. Offer an optional “Make a prediction” challenge alongside them: “On an 800 km drive, how much sooner will I arrive at 130 instead of 110 km/h, including charging?”
+- [x] Put the speed slider and live result together on the first screen, including on mobile. Offer an optional “Make a prediction” challenge alongside them: “On an 800 km drive, how much sooner will I arrive at 130 instead of 110 km/h, including charging?”
 - [ ] Give each experience a direct, bookmarkable link. Test a return visit: can someone adjust the simulator immediately or reopen their preferred tool without going through Explore first?
-- [ ] Explain the result in everyday language using the actual simulation outputs. Show time gained driving, time spent charging, cost and stops. Offer the physics on demand.
+- [x] Explain the result in everyday language using the actual simulation outputs. Show time gained driving, time spent charging, cost and stops. Offer the physics on demand.
 - [ ] Let visitors try again with a different wind or charger. Follow with “Is it worth lowering the cabin from 21°C to 17°C?” and a heat pump comparison.
 - [ ] Test with a first-time visitor: within 30 seconds, can they change one thing and explain the trade-off without coaching?
 - [ ] Consider a short video or classroom demonstration using the same prediction and reveal, with assumptions visible.
@@ -91,7 +91,7 @@ should be explicit: an experiment must not silently change a trip plan.
 
 ## v0.8 — Explore redesign
 
-- [ ] Replace the Simple / Detailed / Advanced switch with one continuous page. Opening or closing a section must never change the simulation.
+- [x] Replace the Simple / Detailed / Advanced switch with one continuous page. Opening or closing a section must never change the simulation.
 
 | Section, in page order | What visitors can do | Initially |
 | --- | --- | --- |
@@ -101,17 +101,29 @@ should be explicit: an experiment must not silently change a trip plan.
 | Advanced parameters | Fine-tune physical coefficients, efficiencies and model assumptions. | Collapsed |
 | Equations and assumptions | Inspect formulas, sources, uncertainties and limitations. | Collapsed |
 
-- [ ] Indicate when advanced values differ from defaults, even with the section closed.
+- [x] Indicate when advanced values differ from defaults, even with the section closed.
 
 ### Interactive engineering diagrams
 
 Can the illustration explain what changes the results?
 
-- [ ] Refine the Model 3 silhouette while keeping the blueprint style. Review typography, spacing and technical icons on small screens.
-- [ ] Link selectable SVG parts to settings in both directions: tyres to rolling resistance, body to drag, battery to capacity and charge port to charging limits.
-- [ ] Explore a cutaway that switches between a heat pump and resistive heating.
-- [ ] Animate the existing wind experiment: equal ground speeds in opposite directions, one wind direction, relative airspeeds, force arrows and a still-air reference.
-- [ ] Keep diagrams usable by keyboard and provide a static alternative for reduced motion.
+- [x] Refine the Model 3 silhouette while keeping the blueprint style. Review typography, spacing and technical icons on small screens.
+- [x] Link selectable SVG parts to settings in both directions: tyres to rolling resistance, body to drag, battery to capacity and charge port to charging limits.
+- [x] Explore a cutaway that switches between a heat pump and resistive heating.
+- [x] Animate the existing wind experiment: equal ground speeds in opposite directions, one wind direction, relative airspeeds, force arrows and a still-air reference.
+- [x] Keep diagrams usable by keyboard and provide a static alternative for reduced motion.
+
+### v0.8.1 — Navigation
+
+- [x] Return from all five vehicle settings to the corresponding part button.
+- [x] Link the speed prediction answer to the fastest-trip comparison.
+
+### v0.8.2 — Guided experiments
+
+- [x] Retry the speed prediction at different distances, recognise first-try successes and link the recommendation back to the vehicle.
+
+- [ ] Group optional predictions near the top. After each answer, link directly to the relevant experiment without changing the visitor's settings.
+- [ ] Start with the wind paradox and charging dilemma. Then consider cabin comfort (21 vs 17°C), extra passengers and the cost of speed.
 
 ## Vehicle and trip presets — version to decide
 

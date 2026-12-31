@@ -4,24 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EV Energy Simulator · Engineering Lab</title>
-    <link rel="stylesheet" href="style.css?v=0.7.5">
-    <script type="module" src="script.js?v=0.7.5"></script>
+    <link rel="stylesheet" href="style.css?v=0.8.2">
+    <script type="module" src="script.js?v=0.8.2.1"></script>
 </head>
-<body data-mode="simple">
+<body>
     <header>
         <strong><span class="mark" aria-hidden="true">///</span> Engineering Lab</strong>
-        <small>Experiment 01 &nbsp; / &nbsp; v0.7.5</small>
+        <nav aria-label="Explore"><a href="#experiment">Experiment</a><a href="#adjust">Conditions</a><a href="#results">Results</a></nav>
+        <small>EV / v0.8.2</small>
     </header>
-    <main>
+    <main id="experiment">
         <h1>EV energy simulator</h1>
-        <p>Does driving faster save time once you include charging?</p>
-
-        <div class="switch" role="group" aria-label="Simulator detail">
-            <button type="button" data-view="simple" aria-pressed="true">Simple</button>
-            <button type="button" data-view="detailed">Detailed</button>
-            <button type="button" data-view="advanced">Advanced</button>
-        </div>
-        <p id="modeHint" class="note"></p>
+        <p class="lead">Does driving faster save time once you include charging?</p>
         <aside class="impact" aria-label="Live comparison">
             <div class="compareHead">
                 <strong id="reference">Live results</strong>
@@ -43,47 +37,81 @@
                 <label for="speed">Constant cruising speed</label>
                 <div class="reading"><output id="speedValue" for="speed"></output> km/h</div>
                 <span id="metresPerSecond"></span>
-                <svg viewBox="0 0 480 158" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
-                    <!-- Airflow above the roof and behind the car -->
-                    <g stroke-opacity=".45">
-                        <path d="M5 45 C120 45 148 2 241 6 S403 74 478 74"/>
-                        <path d="M22 58 C113 58 154 12 241 16 S397 84 468 84"/>
-                        <path d="M0 74 C68 74 93 58 129 51 M0 91 H40 M12 106 H49"/>
+                <svg id="vehicle" viewBox="0 0 480 156" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round">
+                    <g opacity=".36" stroke-dasharray="14 5">
+                        <path d="M2 42C148 43 126 5 229 6S369 72 478 76M19 54C121 54 152 14 223 15S372 82 464 83M3 78H34M13 95H33"/>
                     </g>
-                    <path d="M0 139 H480" stroke-opacity=".7"/>
-                    <g stroke-width="2">
-                        <path d="M89 117 L54 111 46 97 52 88 50 68 87 64 Q114 61 167 41 Q229 15 295 40 L355 73 Q408 78 429 91 L437 113 393 119 A33 33 0 0 0 327 119 H155 A33 33 0 0 0 89 117 Z"/>
-                        <path d="M135 65 Q181 37 231 36 Q267 34 292 46 L336 72 Z M242 36 L237 68 M249 37 L244 69"/>
-                        <path d="M52 76 L93 81 56 85 M426 91 L389 84 403 94 431 97"/>
+                    <path d="M6 143H470" opacity=".55"/>
+                    <g id="carShape">
+                        <path data-part="cd" d="M94 118L49 112 39 100 48 89 44 66 86 63C125 58 154 25 218 23Q267 19 307 44L354 74Q433 82 443 104L440 116 400 121A35 35 0 0 0 330 121H160A34 34 0 0 0 94 118Z" stroke-width="2" fill="currentColor" fill-opacity=".08"/>
+                        <path data-part="crr" d="M97 113a29 29 0 1 0 58 0a29 29 0 1 0-58 0M336 113a29 29 0 1 0 58 0a29 29 0 1 0-58 0" stroke-width="2" fill="currentColor" fill-opacity=".08"/>
+                        <path data-part="capacityKwh" d="M164 101H324V116H164Z" stroke-width="2" fill="currentColor" fill-opacity=".08"/>
+                        <path data-part="peakKw" d="M48 70L86 69L93 78L54 83Z" stroke-width="2" fill="currentColor" fill-opacity=".08"/>
+                        <path data-part="heatPump" d="M287 77H321V98H287Z" stroke-width="2" fill="currentColor" fill-opacity=".08"/>
+                        <g pointer-events="none">
+                            <path d="M110 64 Q175 25 227 29 Q276 29 336 71Z" fill="#081f56" fill-opacity=".45"/>
+                            <path d="M229 30L220 67M237 30L228 67M149 48L164 65M148 68Q155 85 169 99H320Q333 91 332 75L396 83M224 68V99M163 74h14M247 76h14M397 87L426 91 437 101 408 96Z M433 110H413M83 106L48 99M173 109h141" />
+                            <path d="M183 102v13m20-13v13m20-13v13m20-13v13m20-13v13m20-13v13m20-13v13"/>
+                            <defs><g id="wheel"><circle r="21"/><circle r="17"/><circle r="4"/>
+                                <path d="M-3 -3L-6 -15L3 -17L1 -4Z" transform="rotate(0)" fill="currentColor" fill-opacity=".25"/><path d="M-3 -3L-6 -15L3 -17L1 -4Z" transform="rotate(72)" fill="currentColor" fill-opacity=".25"/><path d="M-3 -3L-6 -15L3 -17L1 -4Z" transform="rotate(144)" fill="currentColor" fill-opacity=".25"/><path d="M-3 -3L-6 -15L3 -17L1 -4Z" transform="rotate(216)" fill="currentColor" fill-opacity=".25"/><path d="M-3 -3L-6 -15L3 -17L1 -4Z" transform="rotate(288)" fill="currentColor" fill-opacity=".25"/>
+                            </g></defs>
+                            <use href="#wheel" x="126" y="113"/><use href="#wheel" x="365" y="113"/>
+                            <g id="pumpIcon"><circle cx="304" cy="87" r="8"/><path d="M296 87Q304 77 304 87T312 87M304 79Q314 87 304 87T304 95"/></g>
+                            <path id="heaterIcon" d="M290 88h4l3-6 5 11 5-11 5 11 3-5h4"/>
+                        </g>
                     </g>
-                    <path d="M135 65 Q156 80 165 111 H319 Q331 103 330 78 L323 72 M237 68 L238 111 M160 82 L328 87 M179 76 h14 M262 79 h14 M337 76 L392 80"/>
-                    <g id="wheel" transform="translate(122 112)">
-                        <circle r="27" stroke-width="2"/><circle r="19"/><circle r="5"/>
-                        <path d="M0 -19 V-5 M0 5 V19 M-19 0 H-5 M5 0 H19 M-13 -13 L-4 -4 M4 4 L13 13 M13 -13 L4 -4 M-4 4 L-13 13"/>
-                    </g>
-                    <use href="#wheel" x="238"/>
                 </svg>
                 <input id="speed" type="range" min="1" max="200" step="1" value="100" aria-label="Constant cruising speed in kilometres per hour" aria-describedby="speedHint">
                 <div class="scale" aria-hidden="true"><span>1</span><span>50</span><span>100</span><span>150</span><span>200</span></div>
-                <p id="speedHint">Use the speed you hold on one stretch of road, not your trip average. The model assumes this speed for the entire driving distance.</p>
+                <p id="speedHint">One steady speed for the whole drive, not a route average.</p>
             </section>
 
             <section class="results" aria-labelledby="energyLabel">
                 <h2 id="energyLabel">Trip average · Expected</h2>
                 <div class="reading"><output id="energy" for="speed" aria-labelledby="energyLabel"></output> Wh/km</div>
-                <dl class="detail">
+                <p id="plainResult"></p>
+                <div id="parts" aria-label="Explore vehicle parts" role="group">
+                    <button type="button" data-target="cd">Body</button>
+                    <button type="button" data-target="crr">Tyres</button>
+                    <button type="button" data-target="capacityKwh">Battery</button>
+                    <button type="button" data-target="peakKw">Charge port</button>
+                    <button type="button" data-target="heatPump">Heating</button>
+                </div>
+                <p class="note" id="partInfo">Select a part on the car or use the buttons to find its settings.</p>
+                <details><summary>Forces and power</summary>
+                <dl>
                     <div><dt>Aerodynamic drag</dt><dd id="drag"></dd></div>
                     <div><dt>Rolling resistance</dt><dd id="rolling"></dd></div>
                     <div><dt>Total resistance</dt><dd id="total"></dd></div>
                     <div><dt>Mechanical power</dt><dd id="power"></dd></div>
                     <div><dt>Energy at wheels</dt><dd id="wheels"></dd></div>
                 </dl>
+                </details>
             </section>
         </div>
 
         <p class="note">Steady speed · Level road · <span id="conditions"></span> · <span id="profile"></span> · Estimated, not VIN-specific.</p>
 
+        <details class="analysis" id="challenge">
+            <summary>Make a prediction · 110 or 130 km/h?</summary>
+            <div id="tripLengths" role="group" aria-label="Change the simulation distance">
+                <span>Set trip distance:</span>
+                <button type="button" value="100">100 km</button>
+                <button type="button" value="500">500 km</button>
+                <button type="button" value="1000">1,000 km</button>
+            </div>
+            <p id="question"></p>
+            <div id="guesses">
+                <button type="button">No time saved</button>
+                <button type="button">Under 30 min</button>
+                <button type="button">30–60 min</button>
+                <button type="button">Over an hour</button>
+            </div>
+            <p id="answer" role="status"></p>
+            <a class="experimentLink" id="trySpeed" href="#speedComparison" hidden>Compare my selected speed with the fastest trip ↓</a>
+        </details>
         <form id="parameters">
+            <div class="sectionHead" id="adjust"><h2>Adjust conditions</h2><button type="reset">Reset simulation</button></div>
             <section class="analysis plans">
                 <h2>Planning scenario · Wh/km</h2>
                 <div class="switch">
@@ -93,6 +121,7 @@
                 </div>
                 <p class="note" id="scenarioHint"></p>
                 <div class="fields">
+                    <label>Distance (km)<input name="distanceKm" type="number" min="0.1" max="5000" step="any" value="800" required></label>
                     <label>2021 Model 3 LR AWD · Reference pack
                         <select id="pack">
                             <option value="panasonic">Panasonic E3LD · 76 kWh / 250 kW</option>
@@ -109,7 +138,7 @@
                             <option value="custom" disabled>Custom temperature</option>
                         </select>
                     </label>
-                    <label class="detail">Average wind along route
+                    <label>Average wind along route
                         <select id="windPreset">
                             <option value="-30">Strong tailwind · 30 km/h</option>
                             <option value="-20">Moderate tailwind · 20 km/h</option>
@@ -122,60 +151,55 @@
                         </select>
                     </label>
                 </div>
-                <div class="fields detail">
+                <div class="fields">
                     <label>Outside (°C)<input type="number" name="outside" value="10" min="-50" max="60" step="any" required></label>
                     <label>Cabin target (°C)<input type="number" name="cabin" value="21" min="15" max="30" step="any" required></label>
-                    <label>General auxiliary load (kW)<input name="aux" type="number" min="0" max="100" step="any" value="0.5" aria-describedby="auxHelp" required></label>
+                    <label>Extra payload (kg)<input name="payload" type="number" min="0" max="5000" step="any" value="0" required></label>
+                    <label>Wind (+ head / − tail), km/h<input type="number" name="wind" value="0" min="-100" max="100" step="any" required></label>
                 </div>
-                <p class="note">Temperature changes cabin demand, air density and tyre resistance. Wind and battery warming are separate.</p>
-                <p id="auxHelp" class="note detail">Audio, infotainment and intermittent defogging share one average power estimate because their draw varies with use. We model cabin heating and cooling separately, so include only the extra power used for defogging.</p>
-                <div class="checks detail">
-                    <label><input type="checkbox" name="heatPump" checked> Heat pump heating</label>
+                <div class="checks">
+                    <div class="partSetting"><label><input type="checkbox" name="heatPump" checked> Heat pump heating</label></div>
                     <label><input type="checkbox" name="preconditioned"> Cabin preconditioned on mains</label>
-                    <label><input type="checkbox" name="speedHeating" aria-describedby="heatHint"> Speed-dependent heating (experimental)</label>
-                </div>
-                <p class="note detail" id="heatHint">Try 50 and 100 km/h on a cold day. Faster driving can increase heating power but shorten heating time. The optional profile uses another vehicle test, not Model 3 measurements.</p>
-                <p class="note detail" id="environment"></p>
-                <div id="thermal" class="detail">
-                    <h2>Cabin energy from the battery</h2>
-                    <dl class="losses">
-                        <div><dt>At departure</dt><dd id="cabinStart"></dd></div>
-                        <div><dt>While driving</dt><dd id="cabinDrive"></dd></div>
-                        <div><dt>Trip total before margins</dt><dd id="cabinTotal"></dd></div>
-                    </dl>
-                    <p class="note" id="thermalInfo"></p>
                 </div>
             </section>
-            <details class="settings expert">
-                <summary>Thermal model, wind &amp; planning margins</summary>
+            <details class="analysis">
+                <summary>Battery and charging stops</summary>
                 <div class="fields">
-                    <label>Wind (+ head / − tail), km/h<input type="number" name="wind" value="0" min="-100" max="100" step="any" required></label>
-                    <label>Base cabin heat loss (W/K)<input type="number" name="heatLoss" value="100" min="0" max="500" step="any" required></label>
-                    <label>Cabin heat capacity (Wh/K)<input type="number" name="thermalMass" value="60" min="0" max="500" step="any" required></label>
-                    <label>Heating COP at 0°C<input type="number" name="copAtZero" value="2.4" min="1" max="4" step="any" required></label>
-                    <label>Tyre sensitivity (% per °C)<input name="tyreSensitivity" type="number" min="0" max="3" step="any" value="0.6" required></label>
-                    <label>Battery warming at departure (kWh)<input name="packHeatKwh" type="number" min="0" max="50" step="any" value="0" required></label>
-                    <label>Cooling COP<input type="number" name="coolingCop" value="3" min="1" max="6" step="any" required></label>
-                    <label>Optimistic reduction (%)<input type="number" name="discount" value="10" min="0" max="90" step="any" required></label>
-                    <label>Conservative addition (%)<input type="number" name="margin" value="15" min="0" max="100" step="any" required></label>
+                    <div class="partSetting"><label>Usable battery (kWh)<input name="capacityKwh" type="number" min="0.1" max="5000" step="any" value="72" required></label></div>
+                    <label>Starting charge (%)<input name="startPct" type="number" min="0" max="100" step="any" value="100" required></label>
+                    <label>Reserve at all arrivals (%)<input name="reservePct" type="number" min="0" max="100" step="any" value="10" required></label>
+                    <label>Charger spacing (km)<input name="spacingKm" type="number" min="10" max="500" value="50" required></label>
+                    <label>Preferred departure (%)<input name="targetPct" type="number" min="1" max="100" step="any" value="80" required></label>
+                    <label>Overhead per stop (min)<input name="stopMin" type="number" min="0" max="180" step="any" value="5" required></label>
+                    <label>Station limit (kW)<input name="chargeKw" type="number" min="1" max="1000" step="any" value="250" required></label>
                 </div>
-                <p class="note">Battery warming is a one-off draw from the pack, independent of cabin heating. Leave it at zero for a warm pack or mains heating. Outside temperature alone cannot tell us the pack temperature.</p>
+                <p class="note">Stations are hypothetical, starting at km 0. Overhead covers access, waiting and plugging in.
+                </p>
             </details>
-            <details class="settings expert">
-                <summary>Vehicle, drivetrain &amp; environment</summary>
-
-                <p class="note">Selecting a pack replaces usable capacity and peak DC power only. Use current usable energy for an aged pack. The base mass includes a reference driver; add only extra load.</p>
+            <details class="analysis">
+                <summary>Electricity prices and starting charge source</summary>
                 <div class="fields">
-                    <label>Extra payload (kg)<input name="payload" type="number" min="0" max="5000" step="any" value="0" required></label>
-                    <label>Base mass incl. driver (kg)<input name="mass" type="number" min="1" max="100000" step="any" value="1919" required></label>
-                    <label>Drag coefficient (Cd)<input name="cd" type="number" min="0" max="5" step="any" value="0.23" required></label>
-                    <label>Frontal area (m²)<input name="area" type="number" min="0.01" max="50" step="any" value="2.22" required></label>
-                    <label>Rolling coefficient at 15°C<input name="crr" type="number" min="0" max="1" step="any" value="0.010" required></label>
-                    <label>Drivetrain efficiency (%)<input name="efficiency" type="number" min="1" max="100" step="any" value="90" required></label>
-                    <label>Air density at 15°C (kg/m³)<input name="density" type="number" min="0" max="10" step="any" value="1.225" required></label>
-                    <label>Gravity (m/s²)<input name="gravity" type="number" min="0" max="100" step="any" value="9.81" required></label>
+                    <label>Where did you charge before leaving?
+                        <select name="startSource">
+                            <option value="home">Home (AC)</option>
+                            <option value="public">Public fast charger (DC)</option>
+                        </select>
+                    </label>
+                    <p id="sourceHint"></p>
                 </div>
+                <div class="fields">
+                    <label>Currency<select name="currency"><option>EUR</option><option>DKK</option></select></label>
+                    <label>Home price per kWh<input name="homePrice" type="number" min="0" max="10000" step="any" value="0.25" required></label>
+                    <label>Public price per kWh<input name="publicPrice" type="number" min="0" max="10000" step="any" value="0.50" required></label>
+                </div>
+                <p class="note">Editable examples from trips in Poland and Germany, not live tariffs: €0.50/kWh at Tesla Superchargers or €1.00/kWh at other fast chargers. Switching currency converts both prices at an illustrative €1 = 7.50 DKK.</p>
+                <details>
+                    <summary>What does charging efficiency mean?</summary>
+                    <p>At 95% efficiency, paying for 20 kWh adds 19 kWh to the battery. The other 1 kWh goes to losses such as heat and equipment running during charging. This is separate from the battery’s charge level.</p>
+                    <p>Use the illustrative defaults (90% home, 95% public DC) if you have no measurements. To estimate your own, divide energy stored by energy billed for the same session and multiply by 100. Compare several sessions of the same type. Adjust the estimates under Advanced parameters.</p>
+                </details>
             </details>
+            <div class="sectionHead" id="results"><h2>Understand the results</h2><a href="#experiment">Back to speed ↑</a></div>
             <section class="analysis">
                 <h2 id="journeyHeading">Journey</h2>
                 <dl class="losses">
@@ -185,27 +209,12 @@
                     <div><dt>Total time</dt><dd id="elapsed"></dd></div>
                 </dl>
                 <p id="tripInfo"></p>
-                <details class="detail" id="itinerary">
+                <details id="itinerary">
                     <summary id="stopCount"></summary>
                     <ol id="stops"></ol>
                 </details>
-                <div class="fields">
-                    <label>Distance (km)<input name="distanceKm" type="number" min="0.1" max="5000" step="any" value="800" required></label>
-                    <label class="detail">Usable battery (kWh)<input name="capacityKwh" type="number" min="0.1" max="5000" step="any" value="72" required></label>
-                    <label>Starting charge (%)<input name="startPct" type="number" min="0" max="100" step="any" value="100" required></label>
-                    <label>Reserve at all arrivals (%)<input name="reservePct" type="number" min="0" max="100" step="any" value="10" required></label>
-                    <label class="detail">Charger spacing (km)<input name="spacingKm" type="number" min="10" max="500" value="50" required></label>
-                    <label class="detail">Preferred departure (%)<input name="targetPct" type="number" min="1" max="100" step="any" value="80" required></label>
-                    <label class="detail">Overhead per stop (min)<input name="stopMin" type="number" min="0" max="180" step="any" value="5" required></label>
-                    <label class="detail">Station limit (kW)<input name="chargeKw" type="number" min="1" max="1000" step="any" value="250" required></label>
-                    <label class="expert">Car peak DC (kW)<input name="peakKw" type="number" min="1" max="250" step="any" value="210" required></label>
-                    <label class="expert">Available charging power (%)<input name="conditioning" type="number" min="1" max="100" step="any" value="100" required></label>
-                </div>
-                <p class="note detail">Stations are hypothetical, starting at km 0. Overhead covers access, waiting and plugging in.
-                    <span class="expert">Lower available charging power to simulate a cold battery accepting less power from the station.</span>
-                </p>
             </section>
-            <details class="analysis suggestion">
+            <details class="analysis suggestion" id="speedComparison">
                 <summary>Recommended speed for the fastest trip</summary>
                 <div class="recommendation">
                     <label>Maximum speed to consider (km/h)<input name="speedCap" type="number" min="1" max="200" value="130" required aria-describedby="capHint"></label>
@@ -222,19 +231,11 @@
                     </table>
                     <p id="fastest" role="status"></p>
                     <p id="timePrice"></p>
+                    <a class="experimentLink" href="#speed">Back to the vehicle ↑</a>
                 </div>
             </details>
             <section class="analysis prices">
                 <h2>What does this trip cost?</h2>
-                <div class="fields">
-                    <label>Where did you charge before leaving?
-                        <select name="startSource">
-                            <option value="home">Home (AC)</option>
-                            <option value="public">Public fast charger (DC)</option>
-                        </select>
-                    </label>
-                    <p id="sourceHint"></p>
-                </div>
                 <dl class="losses">
                     <div><dt>Trip energy cost</dt><dd id="totalCost"></dd></div>
                     <div><dt>Starting energy used</dt><dd id="startCost"></dd></div>
@@ -242,27 +243,41 @@
                     <div><dt>Cost per 100 km</dt><dd id="per100"></dd></div>
                 </dl>
                 <p id="costComparison" role="status"></p>
-                <div class="fields">
-                    <label>Currency<select name="currency"><option>EUR</option><option>DKK</option></select></label>
-                    <label>Home price per kWh<input name="homePrice" type="number" min="0" max="10000" step="any" value="0.25" required></label>
-                    <label>Public price per kWh<input name="publicPrice" type="number" min="0" max="10000" step="any" value="0.50" required></label>
-                    <label class="expert">Home efficiency (%)<input name="homeEfficiency" type="number" min="1" max="100" step="any" value="90" required></label>
-                    <label class="expert">Public DC efficiency (%)<input name="chargeEfficiency" type="number" min="1" max="100" step="any" value="95" required></label>
-                </div>
-                <p class="note">Editable examples from trips in Poland and Germany, not live tariffs: €0.50/kWh at Tesla Superchargers or €1.00/kWh at other fast chargers. Switching currency converts both prices at an illustrative €1 = 7.50 DKK.</p>
-                <p id="purchases" class="detail"></p>
-                <details>
-                    <summary>What does charging efficiency mean?</summary>
-                    <p>At 95% efficiency, paying for 20 kWh adds 19 kWh to the battery. The other 1 kWh goes to losses such as heat and equipment running during charging. This is separate from the battery’s charge level.</p>
-                    <p>Use the illustrative defaults (90% home, 95% public DC) if you have no measurements. To estimate your own, divide energy stored by energy billed for the same session and multiply by 100. Compare several sessions of the same type. Adjust the estimates in Advanced mode.</p>
-                </details>
+                <p id="purchases"></p>
                 <p class="note">Trip cost includes charging losses and excludes unused battery energy. Public spending is shown separately, not added on top. No parking or session fees.</p>
-                <button type="reset">Reset simulation</button>
             </section>
         </form>
         <p id="warning" role="alert"></p>
 
-        <details class="analysis detail" id="chargeLab">
+        <section class="analysis">
+            <h2>Battery consumption by speed</h2>
+            <p id="optimum"></p>
+            <svg id="chart" role="img" aria-label="Battery consumption versus speed" aria-describedby="optimum"></svg>
+            <p id="overlay" class="note" hidden></p>
+            <p class="note">Blue: selected speed · Green: minimum · Select a point to change speed. The vertical scale is logarithmic when consumption spans a wide range.</p>
+            <h2 id="breakdown"></h2>
+            <dl class="losses">
+                <div><dt>Air drag</dt><dd id="airEnergy"></dd></div>
+                <div><dt>Rolling</dt><dd id="rollEnergy"></dd></div>
+                <div><dt>Drivetrain loss</dt><dd id="loss"></dd></div>
+                <div><dt>Cabin maintenance</dt><dd id="climate"></dd></div>
+                <div><dt>Initial cabin conditioning</dt><dd id="startup"></dd></div>
+                <div><dt>Battery warming</dt><dd id="packHeat"></dd></div>
+                <div><dt>Planning adjustment</dt><dd id="adjustment"></dd></div>
+                <div><dt>General auxiliary load</dt><dd id="auxiliary"></dd></div>
+            </dl>
+                <p class="note" id="environment"></p>
+                <div id="thermal">
+                    <h2>Cabin energy from the battery</h2>
+                    <dl class="losses">
+                        <div><dt>At departure</dt><dd id="cabinStart"></dd></div>
+                        <div><dt>While driving</dt><dd id="cabinDrive"></dd></div>
+                        <div><dt>Trip total before margins</dt><dd id="cabinTotal"></dd></div>
+                    </dl>
+                    <p class="note" id="thermalInfo"></p>
+                </div>
+        </section>
+        <details class="analysis" id="chargeLab">
             <summary>Charging experiment · Why does charging slow down?</summary>
             <p class="note">Choose one long top-up. The graph and both stop strategies update together, without changing your journey.</p>
             <div class="fields">
@@ -301,25 +316,7 @@
             <p id="strategyResult" role="status"></p>
         </details>
 
-        <section class="analysis">
-            <h2>Battery consumption by speed</h2>
-            <p id="optimum"></p>
-            <svg id="chart" role="img" aria-label="Battery consumption versus speed" aria-describedby="optimum"></svg>
-            <p id="overlay" class="note" hidden></p>
-            <p class="note">Blue: selected speed · Green: minimum · Select a point to change speed. The vertical scale is logarithmic when consumption spans a wide range.</p>
-            <h2 class="detail" id="breakdown"></h2>
-            <dl class="losses detail">
-                <div><dt>Air drag</dt><dd id="airEnergy"></dd></div>
-                <div><dt>Rolling</dt><dd id="rollEnergy"></dd></div>
-                <div><dt>Drivetrain loss</dt><dd id="loss"></dd></div>
-                <div><dt>Cabin maintenance</dt><dd id="climate"></dd></div>
-                <div><dt>Initial cabin conditioning</dt><dd id="startup"></dd></div>
-                <div><dt>Battery warming</dt><dd id="packHeat"></dd></div>
-                <div><dt>Planning adjustment</dt><dd id="adjustment"></dd></div>
-                <div><dt>General auxiliary load</dt><dd id="auxiliary"></dd></div>
-            </dl>
-        </section>
-        <section class="analysis detail windLab">
+        <section class="analysis windLab">
             <h2>Does a tailwind pay back a headwind?</h2>
             <p id="windSetup"></p>
             <label>Wind on each leg
@@ -329,12 +326,55 @@
                     <option value="30">Strong · 30 km/h</option>
                 </select>
             </label>
+            <button type="button" id="motion">Play airflow</button>
+            <div id="windScene"></div>
             <div id="windBars"></div>
             <strong id="windResult"></strong>
-            <p class="note">Drag grows with the square of relative airspeed. The headwind adds more resistance than the tailwind removes. Bars show propulsion energy at the wheels, excluding cabin loads and charging. This experiment does not change your journey.</p>
+            <p class="note">Orange arrows show the force of the air. Drag grows with the square of relative airspeed, so a headwind usually costs more than an equal tailwind saves. Bars show propulsion energy at the wheels, excluding cabin loads and charging. This experiment does not change your journey.</p>
         </section>
-        <details>
-            <summary>Model assumptions &amp; equations</summary>
+        <details class="analysis" id="advanced">
+            <summary>Advanced parameters <span id="changed"></span></summary>
+            <p class="note">These values affect the model even when this panel is closed.</p>
+            <h2>Vehicle and drivetrain</h2>
+                <p class="note">Selecting a pack replaces usable capacity and peak DC power only. Use current usable energy for an aged pack. The base mass includes a reference driver; add only extra load.</p>
+                <div class="fields">
+                    <label>Base mass incl. driver (kg)<input form="parameters" name="mass" type="number" min="1" max="100000" step="any" value="1919" required></label>
+                    <div class="partSetting"><label>Drag coefficient (Cd)<input form="parameters" name="cd" type="number" min="0" max="5" step="any" value="0.23" required></label></div>
+                    <label>Frontal area (m²)<input form="parameters" name="area" type="number" min="0.01" max="50" step="any" value="2.22" required></label>
+                    <div class="partSetting"><label>Rolling coefficient at 15°C<input form="parameters" name="crr" type="number" min="0" max="1" step="any" value="0.010" required></label></div>
+                    <label>Drivetrain efficiency (%)<input form="parameters" name="efficiency" type="number" min="1" max="100" step="any" value="90" required></label>
+                    <label>Air density at 15°C (kg/m³)<input form="parameters" name="density" type="number" min="0" max="10" step="any" value="1.225" required></label>
+                    <label>Gravity (m/s²)<input form="parameters" name="gravity" type="number" min="0" max="100" step="any" value="9.81" required></label>
+                </div>
+            <h2>Charging</h2>
+            <div class="fields">
+                    <div class="partSetting"><label>Car peak DC (kW)<input form="parameters" name="peakKw" type="number" min="1" max="250" step="any" value="210" required></label></div>
+                    <label>Available charging power (%)<input form="parameters" name="conditioning" type="number" min="1" max="100" step="any" value="100" required></label>
+                    <label>Home efficiency (%)<input form="parameters" name="homeEfficiency" type="number" min="1" max="100" step="any" value="90" required></label>
+                    <label>Public DC efficiency (%)<input form="parameters" name="chargeEfficiency" type="number" min="1" max="100" step="any" value="95" required></label>
+                </div>
+            <p class="note">Lower available charging power to explore a cold battery.</p>
+            <h2>Cabin and planning margins</h2>
+            <div class="checks">
+                    <label><input form="parameters" type="checkbox" name="speedHeating" aria-describedby="heatHint"> Speed-dependent heating (experimental)</label>
+                </div>
+                <p class="note" id="heatHint">Try 50 and 100 km/h on a cold day. Faster driving can increase heating power but shorten heating time. The optional profile uses another vehicle test, not Model 3 measurements.</p>
+                <div class="fields">
+                    <label>General auxiliary load (kW)<input form="parameters" name="aux" type="number" min="0" max="100" step="any" value="0.5" aria-describedby="auxHelp" required></label>
+                    <label>Base cabin heat loss (W/K)<input form="parameters" type="number" name="heatLoss" value="100" min="0" max="500" step="any" required></label>
+                    <label>Cabin heat capacity (Wh/K)<input form="parameters" type="number" name="thermalMass" value="60" min="0" max="500" step="any" required></label>
+                    <label>Heating COP at 0°C<input form="parameters" type="number" name="copAtZero" value="2.4" min="1" max="4" step="any" required></label>
+                    <label>Tyre sensitivity (% per °C)<input form="parameters" name="tyreSensitivity" type="number" min="0" max="3" step="any" value="0.6" required></label>
+                    <label>Battery warming at departure (kWh)<input form="parameters" name="packHeatKwh" type="number" min="0" max="50" step="any" value="0" required></label>
+                    <label>Cooling COP<input form="parameters" type="number" name="coolingCop" value="3" min="1" max="6" step="any" required></label>
+                    <label>Optimistic reduction (%)<input form="parameters" type="number" name="discount" value="10" min="0" max="90" step="any" required></label>
+                    <label>Conservative addition (%)<input form="parameters" type="number" name="margin" value="15" min="0" max="100" step="any" required></label>
+                </div>
+                <p class="note">Battery warming is a one-off draw from the pack, independent of cabin heating. Leave it at zero for a warm pack or mains heating. Outside temperature alone cannot tell us the pack temperature.</p>
+                <p id="auxHelp" class="note">Audio, infotainment and intermittent defogging share one average power estimate because their draw varies with use. We model cabin heating and cooling separately, so include only the extra power used for defogging.</p>
+        </details>
+        <details class="analysis" id="equations">
+            <summary>Equations and assumptions</summary>
             <p>Purchased kWh = battery kWh ÷ charging efficiency. We count en-route top-ups towards trip energy first, then price the remainder at the selected starting rate. Any surplus top-up is paid for but not counted as energy used. Mains preconditioning is excluded.</p>
             <p>Extra cost per hour saved = difference in trip costs ÷ hours saved, using unrounded times. This comparison requires equal distances and a faster, reachable trip.</p>
             <p>These are estimates, not measurements. Efficiency, auxiliary power and rolling coefficient are constant throughout each speed sweep. No acceleration, elevation changes or regenerative braking are modelled.</p>
@@ -350,7 +390,7 @@
                 <li>Optional heating profile: approximate values from <a href="https://www.planetprogress.us/wp-content/uploads/TMSS_2025/Original_Submissions/107_Laboe_Kevin_2.pdf#page=8">TMSS 2025, figure 2</a> are 47, 72, 78 and 115 W/K at 15, 30, 45 and 60 mph. We interpolate between speeds, hold the endpoints outside that range and scale by base heat loss ÷ 100. This uses ground speed and does not change cooling or initial warm-up.</li>
                 <li>Initial cabin energy (Wh) = cabin heat capacity × temperature difference magnitude ÷ COP. Counted on the first leg only, or excluded if supplied by mains. No sunlight, humidity, thermal transients or climate use during stops.</li>
                 <li>General electrics include audio, electronics and intermittent defogging. Battery Wh/km = wheel energy ÷ drivetrain efficiency fraction + (general + cabin watts) ÷ km/h + (initial cabin Wh + battery warming Wh) ÷ trip km.</li>
-                <li>Planning margins scale battery demand, including initial conditioning, not forces or charging rates. They are illustrative sensitivities, not measured confidence intervals. All views share settings and the same model.</li>
+                <li>Planning margins scale battery demand, including initial conditioning, not forces or charging rates. They are illustrative sensitivities, not measured confidence intervals.</li>
                 <li>Trip energy (kWh) = battery Wh/km × distance (km) ÷ 1000.</li>
                 <li>Drive until the next leg would breach the reserve. Charge to the preferred percentage, exceeding it only to bridge a gap, and stop early if the destination needs less. This is a fixed policy, not an optimal station planner.</li>
                 <li>Net kW = min(station limit, min(curve kW, car peak) × available fraction) × DC efficiency. Sum energy ÷ net power in 1% battery intervals, including partial intervals.</li>

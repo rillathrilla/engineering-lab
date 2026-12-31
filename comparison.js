@@ -8,7 +8,7 @@ export function createComparison(form, speedSlider, duration) {
     let pinned;
     let editing;
     let editName;
-    const controls = [...form.querySelectorAll('input, select'), speedSlider];
+    const controls = [...form.elements].filter(el => el.matches('input, select')).concat(speedSlider);
 
     function snapshot(load, settings, sweep, pack, cost) {
         return {
@@ -16,6 +16,7 @@ export function createComparison(form, speedSlider, duration) {
             name: `${pack} · ${load.speedKmh} km/h · ${settings.distanceKm} km · ${settings.scenario}`,
             speed: load.speedKmh,
             rate: load.battery,
+            load,
             energy: load.battery * settings.distanceKm / 1000,
             minutes: load.trip ? load.trip.totalHours * 60 : null,
             stops: load.trip?.stops.length ?? null,

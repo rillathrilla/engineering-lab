@@ -1,10 +1,34 @@
-# How the EV simulator works · v0.7.5
+# How the EV simulator works · v0.8.2
 
 Does driving faster get you there sooner once you include charging?
 Try the [800 km example](./README.md):
 set 110 km/h, pin the result, then move to 130 km/h. Watch driving time
 fall and charging time rise. The difference between the two changes is
 the time you save when the number of stops stays the same.
+
+## Explore without switching modes
+
+The vehicle and its five buttons link to the same controls. Some live in
+**Advanced parameters** below the results. HTML's `form="parameters"`
+associates those inputs with the journey form even though they are outside
+it. Reading the form's elements includes them in validation, reset and undo.
+Opening a panel changes visibility only.
+
+[explore.js](./explore.js) compares each energy component to the pinned
+or previous result and describes the largest absolute change. This is a
+breakdown of the difference, not a claim that only one input caused it.
+The optional prediction reads rows 109 and 129 (110 and 130 km/h) from
+the speed table. It never moves the slider or replaces the pinned trip.
+Distance shortcuts edit the actual trip. A new speed table clears the answer;
+price-only changes update the explanation. The first valid guess at each
+distance counts once until reset or reload. Nothing is stored on disk.
+After a guess, the shortcut opens the fastest-trip comparison using the
+current slider and speed cap, not the two fixed prediction speeds.
+Selecting a car part moves one return link beside its setting. Following
+it puts keyboard focus back on that part's button.
+
+The wind diagram uses the separate round-trip comparison. Arrow lengths
+show air force relative to the headwind leg; animation is optional.
 
 ## Cruising speed is not trip-average speed
 
@@ -39,7 +63,7 @@ a different row. Changing the weather changes the numbers in the table.
 ## Follow one edit: switch off the heat pump on a cold day
 
 1. **Read the controls.** The checkbox in [index.html](./index.html) sends an
-   input event that reaches the surrounding form. In [script.js](./script.js),
+   input event. A document listener checks which form owns the control. In [script.js](./script.js),
    `beginEdit` remembers the previous result. `recalculate` collects the settings
    into one object. If a number is invalid, the last valid results stay on screen.
 2. **Prepare the charging calculation.** In [journey.js](./journey.js),
