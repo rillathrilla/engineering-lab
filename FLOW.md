@@ -1,10 +1,24 @@
-# How the EV simulator works · v0.8.2
+# How the EV simulator works · v0.8.3
 
 Does driving faster get you there sooner once you include charging?
 Try the [800 km example](./README.md):
 set 110 km/h, pin the result, then move to 130 km/h. Watch driving time
 fall and charging time rise. The difference between the two changes is
 the time you save when the number of stops stays the same.
+
+## Why range is independent of trip distance
+
+A visitor had to change trip distance until a charging stop appeared to infer
+range. That also depends on where stations are placed. Instead,
+[journey.js](./journey.js) answers how far the battery alone can take you:
+
+`range (km) = (usable kWh × (start % − reserve %) / 100 − departure kWh) × 1000 / steady Wh/km`
+
+Trip-average Wh/km spreads departure energy over the chosen trip distance.
+Using it here would change the estimated range just by moving the destination.
+We deduct departure loads once and use the steady rate under the selected
+scenario. No energy above reserve after departure means zero range; zero
+steady demand with energy remaining means no finite estimate.
 
 ## Explore without switching modes
 

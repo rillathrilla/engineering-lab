@@ -4,7 +4,13 @@ A personal collection of interactive experiments in physics and software enginee
 Each experiment starts with a question, makes its assumptions visible and lets you
 change the inputs to see what happens.
 
-## Experiment 01 · EV energy simulator (v0.8.2)
+## Experiment 01 · EV energy simulator (v0.8.3)
+
+**Where does the energy in an electric car go?**
+
+Try 80% starting charge and a 10% reserve. Change speed or outside temperature
+and watch the estimated range. It measures distance to reserve under constant
+conditions, not the location of your first charging stop.
 
 **Does driving faster save time once you include charging?**
 

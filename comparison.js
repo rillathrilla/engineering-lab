@@ -1,4 +1,5 @@
 import { money, unitsPerEuro } from './economics.js?v=0.7.1';
+import { rangeToReserve } from './journey.js?v=0.8.3';
 
 export function createComparison(form, speedSlider, duration) {
     const byId = id => document.getElementById(id);
@@ -15,7 +16,7 @@ export function createComparison(form, speedSlider, duration) {
             cost, distanceKm: settings.distanceKm,
             name: `${pack} · ${load.speedKmh} km/h · ${settings.distanceKm} km · ${settings.scenario}`,
             speed: load.speedKmh,
-            rate: load.battery,
+            rate: load.battery, range: rangeToReserve(load, settings),
             load,
             energy: load.battery * settings.distanceKm / 1000,
             minutes: load.trip ? load.trip.totalHours * 60 : null,
@@ -39,7 +40,8 @@ export function createComparison(form, speedSlider, duration) {
             return;
         }
         const sign = change > 0 ? '+' : '−';
-        field.className = change > 0 ? 'increase' : 'decrease';
+            const worse = id === 'rangeDelta' ? change < 0 : change > 0;
+            field.className = worse ? 'increase' : 'decrease';
         const suffix = unit === 'stops' && Math.abs(change) === 1 ? 'stop' : unit;
         field.textContent = `${sign}${Math.abs(change)} ${suffix}`;
         if (withPercent && base > 0) {
@@ -60,6 +62,15 @@ export function createComparison(form, speedSlider, duration) {
         byId('undo').disabled = !previous;
         byId('pin').textContent = pinned ? 'Unpin' : 'Pin baseline';
         byId('rateNow').textContent = current.rate.toFixed(1) + ' Wh/km';
+        const km = current.range;
+        const range = km == null ? '—' : km > 0 && km < 1 ? '<1 km' : Math.floor(km) + ' km';
+        byId('rangeNow').textContent = 'Range ' + range;
+        byId('rangeHint').textContent = km == null
+            ? 'Range unavailable: the model predicts no continuing energy use.'
+            : km === 0
+                ? 'No range above reserve after departure loads. Raise starting charge or lower the reserve.'
+                : `About ${range} from ${settings.startPct}% to your ${settings.reservePct}% reserve at ${load.speedKmh} km/h. You may stop earlier to charge.`;
+        delta('rangeDelta', km, ref?.range, 0, 'km');
         byId('tripNow').textContent = current.energy.toFixed(2) + ' kWh';
         byId('timeNow').textContent = load.trip ? duration(load.trip.totalHours) : 'Out of reach';
         byId('stopsNow').textContent = load.trip ? current.stops + (current.stops === 1 ? ' stop' : ' stops') : '—';

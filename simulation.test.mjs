@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateRoadLoad, windComparison } from './physics.js';
-import { calculateJourney, chargingClock, chargingPower, compareStops } from './journey.js';
+import { calculateJourney, chargingClock, chargingPower, compareStops, rangeToReserve } from './journey.js';
 import { calculateCost, extraCostPerHour } from './economics.js';
 
 const settings = {
@@ -19,6 +19,22 @@ const settings = {
 function close(actual, expected) {
     assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} ≠ ${expected}`);
 }
+
+test('range spends departure energy once and does not depend on trip distance', () => {
+    const trip = { ...settings, startPct: 80, packHeatKwh: 2 };
+    const load = calculateRoadLoad(100, trip);
+    const range = rangeToReserve(load, trip);
+    close(range * load.steadyWhKm / 1000 + load.initialKwh, 50.4);
+    close(rangeToReserve(calculateRoadLoad(100, { ...trip, distanceKm: 5 }), trip), range);
+    assert.ok(rangeToReserve(calculateRoadLoad(100, { ...trip, outside: 15 }), trip) > range);
+});
+
+test('range distinguishes depleted starting energy from zero steady demand', () => {
+    const load = { initialKwh: 0, steadyWhKm: 150 };
+    close(rangeToReserve(load, { ...settings, startPct: 10 }), 0);
+    close(rangeToReserve({ ...load, initialKwh: 2 }, { ...settings, startPct: 11 }), 0);
+    assert.equal(rangeToReserve({ ...load, steadyWhKm: 0 }, settings), null);
+});
 
 test('winter heating, cooling and mains preconditioning', () => {
     const load = changes => calculateRoadLoad(100, { ...settings, ...changes });

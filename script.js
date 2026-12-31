@@ -1,9 +1,9 @@
 import { setupExplore, explain, drawWind } from "./explore.js?v=0.8.2";
 import { calculateRoadLoad, windComparison } from "./physics.js?v=0.7.4";
-import { calculateJourney, chargingClock } from "./journey.js?v=0.7.5";
-import { setupChargingLab } from "./charging-lab.js?v=0.7.5";
+import { calculateJourney, chargingClock } from "./journey.js?v=0.8.3";
+import { setupChargingLab } from "./charging-lab.js?v=0.8.3";
 import { drawChart, speedAtPosition } from "./chart.js?v=0.7.1";
-import { createComparison } from "./comparison.js?v=0.8";
+import { createComparison } from "./comparison.js?v=0.8.3";
 import { calculateCost, extraCostPerHour, money, unitsPerEuro } from "./economics.js?v=0.7.1";
 
 const byId = id => document.getElementById(id);
@@ -302,9 +302,9 @@ document.addEventListener('input', event => {
     comparison.beginEdit(event.target);
     recalculate(event);
 });
-for (const el of [speedSlider, form, byId("advanced")]) {
-    el.addEventListener('change', () => { comparison.endEdit(); });
-}
+document.addEventListener('change', event => {
+    if (event.target === speedSlider || event.target.form === form) comparison.endEdit();
+});
 byId('pin').addEventListener('click', () => {
     comparison.togglePin();
     updateSpeed();

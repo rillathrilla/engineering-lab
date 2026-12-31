@@ -22,7 +22,7 @@ header { padding: 16px 0; border-bottom: 1px solid #d5dbe5; }
 small, .scale, #metresPerSecond { font: 14px monospace; }
 small, p { color: #526078; }
 main { margin: clamp(24px, 5vw, 64px) 0; }
-h1 { margin: 0; font-size: clamp(32px, 5vw, 60px); letter-spacing: -.05em; line-height: 1.1; }
+h1 { margin: 0; font-size: clamp(28px, 4.4vw, 50px); letter-spacing: -.05em; line-height: 1.1; }
 p { margin: 12px 0 30px; }
 
 .instrument {
@@ -51,6 +51,10 @@ output { font-size: clamp(54px, 6vw, 76px); letter-spacing: -.055em; font-weight
 input[type=range] { width: 100%; margin: 0; accent-color: white; cursor: pointer; }
 .scale { padding: 0 4px; font-size: 12px; }
 .results { display: flex; flex-direction: column; }
+.tripSettings { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 10px; align-items: end; }
+.tripSettings label { min-width: 0; font-size: 14px; }
+.tripSettings input[type=number] { padding-inline: 7px; }
+#rangeHint { color: #204fc4; font-size: 15px; margin: 12px 0 20px; }
 dl { margin: auto 0 0; padding-top: 20px; }
 dl div { padding: 13px 0; border-top: 1px solid #e1e6ee; gap: 8px; }
 dd { margin: 0; font-weight: 650; white-space: nowrap; }
@@ -196,7 +200,7 @@ html { scroll-padding-top: 165px; }
 .compareHead button { padding: 5px 10px; white-space: nowrap; }
 button:disabled { color: #687281; cursor: default; opacity: .7; }
 #pin { background: #204fc4; color: white; }
-.metrics { display: grid; grid-template-columns: 1.3fr 1fr 1fr .8fr 1.1fr; gap: 6px; margin-top: 8px; }
+.metrics { display: grid; grid-template-columns: 1.25fr 1.3fr 1fr 1fr .8fr 1fr; gap: 6px; margin-top: 8px; }
 .metrics b, .metrics span { display: block; overflow-wrap: anywhere; }
 .metrics b { font-size: 18px; }
 .metrics span { color: #526078; font-size: 13px; }
@@ -209,11 +213,11 @@ button:disabled { color: #687281; cursor: default; opacity: .7; }
 #windBars > div:last-child > div { background: #087454; }
 .windLab select { width: auto; }
 .windLab p { margin: 10px 0 16px; }
-@media (max-width: 680px) {
+@media (max-width: 840px) {
     .impact { padding: 8px 10px; }
     .compareHead, .metrics span { font-size: 11px; }
     .compareHead button { padding: 6px; }
-    .metrics { grid-template-columns: 1fr 1fr; }
+    .metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
     .metrics b { font-size: 13px; }
     html { scroll-padding-top: 230px; }
 }

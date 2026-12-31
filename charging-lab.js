@@ -1,4 +1,4 @@
-import { chargingClock, chargingPower, compareStops } from './journey.js?v=0.7.5';
+import { chargingClock, chargingPower, compareStops } from './journey.js?v=0.8.3';
 
 const byId = id => document.getElementById(id);
 const minutes = value => value < 0.05 && value > 0 ? '<0.1 min' : value.toFixed(1) + ' min';

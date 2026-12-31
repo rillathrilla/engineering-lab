@@ -48,6 +48,13 @@ export function compareStops(clock, overheadMinutes, start, end) {
     };
 }
 
+// Range ends at reserve, independent of the destination or charger locations.
+export function rangeToReserve(load, { capacityKwh, startPct, reservePct }) {
+    const availableKwh = capacityKwh * (startPct - reservePct) / 100 - load.initialKwh;
+    if (availableKwh <= 0) return 0;
+    return load.steadyWhKm > 0 ? availableKwh * 1000 / load.steadyWhKm : null;
+}
+
 export function calculateJourney(load, trip, clock = chargingClock(trip)) {
     const { distanceKm, capacityKwh, startPct, reservePct, spacingKm, targetPct, stopMin } = trip;
     const requiredKwh = load.battery * distanceKm / 1000;

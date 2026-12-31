@@ -4,18 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EV Energy Simulator · Engineering Lab</title>
-    <link rel="stylesheet" href="style.css?v=0.8.2">
-    <script type="module" src="script.js?v=0.8.2.1"></script>
+    <link rel="stylesheet" href="style.css?v=0.8.3">
+    <script type="module" src="script.js?v=0.8.3"></script>
 </head>
 <body>
     <header>
         <strong><span class="mark" aria-hidden="true">///</span> Engineering Lab</strong>
         <nav aria-label="Explore"><a href="#experiment">Experiment</a><a href="#adjust">Conditions</a><a href="#results">Results</a></nav>
-        <small>EV / v0.8.2</small>
+        <small>EV / v0.8.3</small>
     </header>
     <main id="experiment">
-        <h1>EV energy simulator</h1>
-        <p class="lead">Does driving faster save time once you include charging?</p>
+        <h1>Where does the energy in an electric car go?</h1>
+        <p class="lead">Move the speed slider to see how far you can drive and what the trip costs. Then try a different temperature or wind.</p>
         <aside class="impact" aria-label="Live comparison">
             <div class="compareHead">
                 <strong id="reference">Live results</strong>
@@ -26,6 +26,7 @@
             </div>
             <div class="metrics" aria-live="polite" aria-atomic="true">
                 <div><b id="rateNow"></b><span id="rateDelta"></span></div>
+                <div><b id="rangeNow"></b><span id="rangeDelta"></span></div>
                 <div><b id="tripNow"></b><span id="tripDelta"></span></div>
                 <div><b id="timeNow"></b><span id="timeDelta"></span></div>
                 <div><b id="stopsNow"></b><span id="stopsDelta"></span></div>
@@ -67,6 +68,12 @@
             </section>
 
             <section class="results" aria-labelledby="energyLabel">
+                <div class="tripSettings">
+                    <label>Starting charge (%)<input form="parameters" name="startPct" type="number" min="0" max="100" step="any" value="100" required></label>
+                    <label>Reserve (%)<input form="parameters" name="reservePct" type="number" min="0" max="100" step="any" value="10" required></label>
+                    <label>Trip (km)<input form="parameters" name="distanceKm" type="number" min="0.1" max="5000" step="any" value="800" required></label>
+                </div>
+                <p id="rangeHint"></p>
                 <h2 id="energyLabel">Trip average · Expected</h2>
                 <div class="reading"><output id="energy" for="speed" aria-labelledby="energyLabel"></output> Wh/km</div>
                 <p id="plainResult"></p>
@@ -121,7 +128,6 @@
                 </div>
                 <p class="note" id="scenarioHint"></p>
                 <div class="fields">
-                    <label>Distance (km)<input name="distanceKm" type="number" min="0.1" max="5000" step="any" value="800" required></label>
                     <label>2021 Model 3 LR AWD · Reference pack
                         <select id="pack">
                             <option value="panasonic">Panasonic E3LD · 76 kWh / 250 kW</option>
@@ -166,8 +172,6 @@
                 <summary>Battery and charging stops</summary>
                 <div class="fields">
                     <div class="partSetting"><label>Usable battery (kWh)<input name="capacityKwh" type="number" min="0.1" max="5000" step="any" value="72" required></label></div>
-                    <label>Starting charge (%)<input name="startPct" type="number" min="0" max="100" step="any" value="100" required></label>
-                    <label>Reserve at all arrivals (%)<input name="reservePct" type="number" min="0" max="100" step="any" value="10" required></label>
                     <label>Charger spacing (km)<input name="spacingKm" type="number" min="10" max="500" value="50" required></label>
                     <label>Preferred departure (%)<input name="targetPct" type="number" min="1" max="100" step="any" value="80" required></label>
                     <label>Overhead per stop (min)<input name="stopMin" type="number" min="0" max="180" step="any" value="5" required></label>
